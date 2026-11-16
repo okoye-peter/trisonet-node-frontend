@@ -630,7 +630,7 @@ export default function DashboardPage() {
                                     <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white/60">Global Countdown</span>
                                 </div>
                                 <h2 className="text-4xl font-black leading-none tracking-tighter">
-                                    <CountUp end={dashboardStats ? (dashboardStats?.region.max - (dashboardStats?.regionTotalUsers ?? 0)) : 0} duration={3} separator="," decimals={2} />
+                                    <CountUp end={dashboardStats?.region?.max != null ? Number(dashboardStats.region.max) - (dashboardStats.regionTotalUsers ?? 0) : 0} duration={3} separator="," decimals={2} />
                                 </h2>
                                 <p className="mt-4 text-[10px] font-bold text-white/40 uppercase tracking-widest">Calculated per region</p>
                             </CardContent>

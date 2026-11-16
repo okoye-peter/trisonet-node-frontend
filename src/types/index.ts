@@ -47,7 +47,7 @@ export interface DashboardStats {
     migrationSales: number;
     isPendingLevel2Migration: boolean;
     wallets: Wallet[];
-    region: Region;
+    region: Region | null;
     regionTotalUsers: number;
     assetDepot: number;
     assetDepotTarget: number;
