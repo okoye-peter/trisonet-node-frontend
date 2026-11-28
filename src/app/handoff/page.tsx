@@ -35,10 +35,9 @@ const HandoffContent = () => {
                 const response = await api.post('/auth/handoff', { token });
                 
                 if (response.data.status === 'success' || response.data.data) {
-                    const { user, accessToken, refreshToken } = response.data.data;
-
-                    // Update Redux state and localStorage
-                    dispatch(loginSuccess({ user, accessToken, refreshToken }));
+                    // The API set the session cookies; no tokens come back to the page.
+                    const { user } = response.data.data;
+                    dispatch(loginSuccess({ user }));
                     toast.success('Welcome back!');
 
                     // Small delay to ensure state is set before redirect

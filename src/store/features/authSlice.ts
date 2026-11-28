@@ -1,24 +1,26 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import type { User } from '@/types';
+import { hasSessionHint, setSessionHint } from '@/lib/session';
 
+/**
+ * Login state. Tokens are NOT kept here or in localStorage any more: the API holds the session in httpOnly
+ * cookies (see lib/session.ts). `isAuthenticated` starts from a non-secret hint and is confirmed by the
+ * profile request (AuthGuard); a 401 that can't be refreshed logs the user out.
+ */
 interface AuthState {
     user: User | null;
-    token: string | null;
-    refreshToken: string | null;
     isAuthenticated: boolean;
     isLoading: boolean;
     error: string | null;
 }
 
-// NOTE: Do NOT read from localStorage here — this runs on the server during SSR
-// and causes a hydration mismatch (server: null, client: stored token → crash).
-// Instead, call `initAuth` in a client-side useEffect after the app mounts.
+// NOTE: Do NOT read localStorage here — this runs on the server during SSR and would cause a hydration
+// mismatch. `initAuth` is dispatched on the client after mount (Providers).
 const initialState: AuthState = {
     user: null,
-    token: null,
-    refreshToken: null,
     isAuthenticated: false,
-    isLoading: false,
+    // true until Providers has checked the hint / moved an old localStorage session to cookies
+    isLoading: true,
     error: null,
 };
 
@@ -30,38 +32,23 @@ export const authSlice = createSlice({
             state.isLoading = true;
             state.error = null;
         },
-        loginSuccess: (state, action: PayloadAction<{ user: User; accessToken: string; refreshToken: string }>) => {
+        /** The API has just set the session cookies (login, registration, handoff). */
+        loginSuccess: (state, action: PayloadAction<{ user: User }>) => {
             state.isLoading = false;
             state.isAuthenticated = true;
             state.user = action.payload.user;
-            state.token = action.payload.accessToken;
-            state.refreshToken = action.payload.refreshToken;
-            if (typeof window !== 'undefined') {
-                localStorage.setItem('token', action.payload.accessToken);
-                localStorage.setItem('refreshToken', action.payload.refreshToken);
-            }
+            setSessionHint(true);
         },
         loginFailure: (state, action: PayloadAction<string>) => {
             state.isLoading = false;
             state.error = action.payload;
         },
-        refreshTokenSuccess: (state, action: PayloadAction<{ accessToken: string; refreshToken: string }>) => {
-            state.token = action.payload.accessToken;
-            state.refreshToken = action.payload.refreshToken;
-            if (typeof window !== 'undefined') {
-                localStorage.setItem('token', action.payload.accessToken);
-                localStorage.setItem('refreshToken', action.payload.refreshToken);
-            }
-        },
+        /** Clears local state only. To end the server session too, use useLogout / serverLogout(). */
         logout: (state) => {
             state.user = null;
-            state.token = null;
-            state.refreshToken = null;
             state.isAuthenticated = false;
-            if (typeof window !== 'undefined') {
-                localStorage.removeItem('token');
-                localStorage.removeItem('refreshToken');
-            }
+            state.isLoading = false;
+            setSessionHint(false);
         },
         setAuthStatus: (state, action: PayloadAction<boolean>) => {
             state.isAuthenticated = action.payload;
@@ -69,21 +56,14 @@ export const authSlice = createSlice({
         setUser: (state, action: PayloadAction<User>) => {
             state.user = action.payload;
         },
-        // Called once on the client after mount to safely hydrate from localStorage
+        /** Client-only, after mount (and after any old localStorage session was moved to cookies). */
         initAuth: (state) => {
-            const token = localStorage.getItem('token');
-            const refreshToken = localStorage.getItem('refreshToken');
-            if (token) {
-                state.token = token;
-                state.isAuthenticated = true;
-            }
-            if (refreshToken) {
-                state.refreshToken = refreshToken;
-            }
+            state.isAuthenticated = hasSessionHint();
+            state.isLoading = false;
         },
     },
 });
 
-export const { loginStart, loginSuccess, loginFailure, refreshTokenSuccess, logout, setAuthStatus, setUser, initAuth } = authSlice.actions;
+export const { loginStart, loginSuccess, loginFailure, logout, setAuthStatus, setUser, initAuth } = authSlice.actions;
 
 export default authSlice.reducer;

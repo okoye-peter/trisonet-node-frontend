@@ -63,12 +63,13 @@ function LoginPageContent() {
         try {
             const response = await api.post('/auth/login', values);
 
-            const { user, accessToken, refreshToken } = response.data.data;
+            // The API set the session cookies; no tokens come back to the page.
+            const { user } = response.data.data;
 
             // Store user locally to ensure redirection uses correct role
             setLoggedInUser(user);
 
-            dispatch(loginSuccess({ user, accessToken, refreshToken }));
+            dispatch(loginSuccess({ user }));
             toast.success('Successfully logged in!');
 
             if (user.level === 2) {

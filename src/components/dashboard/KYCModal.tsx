@@ -14,6 +14,7 @@ import api from '@/lib/axios';
 import { useAppSelector, useAppDispatch } from '@/store/hooks';
 import { User } from 'lucide-react';
 import { logout } from '@/store/features/authSlice';
+import { serverLogout } from '@/lib/session';
 
 interface KYCModalProps {
     isOpen: boolean;
@@ -165,10 +166,11 @@ export default function KYCModal({ isOpen, onClose, onSuccess, isMandatory = fal
         onClose();
     };
 
-    const handleLogout = () => {
+    const handleLogout = async () => {
         if (onLogout) {
             onLogout();
         } else {
+            await serverLogout();
             dispatch(logout());
         }
     }

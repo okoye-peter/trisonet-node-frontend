@@ -109,8 +109,9 @@ export default function RegisterPatronPage() {
                 groupName: values.patronType === 'group' ? values.groupName : undefined,
                 planId: values.planId,
             });
-            const { user, accessToken, refreshToken } = res.data.data;
-            dispatch(loginSuccess({ user, accessToken, refreshToken }));
+            // The API set the session cookies; no tokens come back to the page.
+            const { user } = res.data.data;
+            dispatch(loginSuccess({ user }));
             toast.success('Account created! Complete your activation payment.');
             router.push('/patron/payment');
         } catch (error) {

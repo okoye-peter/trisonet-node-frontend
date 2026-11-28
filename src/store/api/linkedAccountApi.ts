@@ -16,11 +16,9 @@ export interface LinkRequestResult {
     account: LinkedAccount;
 }
 
-/** Node-hosted accounts get tokens; PHP-hosted accounts (sponsors) get a one-time redirectUrl instead. */
+/** Node-hosted accounts: the API sets the new session cookies. PHP-hosted accounts (sponsors) get a one-time redirectUrl instead. */
 export interface SwitchAccountResult {
     user: LinkedAccount;
-    accessToken?: string;
-    refreshToken?: string;
     redirectUrl?: string;
 }
 

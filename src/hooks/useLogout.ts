@@ -4,12 +4,16 @@ import { logout } from '@/store/features/authSlice';
 import { queryClient } from '@/lib/queryClient';
 import { resetVideoFlags } from '@/lib/videoFlags';
 import { useCallback } from 'react';
+import { serverLogout } from '@/lib/session';
 
 export const useLogout = () => {
     const dispatch = useDispatch();
     const router = useRouter();
 
     const performLogout = useCallback(async () => {
+        // 0. End the session on the server: clears the httpOnly cookies and revokes the refresh token.
+        await serverLogout();
+
         // 1. Clear Redux state (Root reducer will handle the actual reset)
         dispatch(logout());
 

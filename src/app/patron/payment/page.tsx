@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { PagaVirtualAccountDetails } from '@/types';
 import { useCurrencySymbol } from '@/hooks/useCurrencySymbol';
+import { serverLogout } from '@/lib/session';
 
 type Stage = 'amount' | 'account' | 'polling' | 'success' | 'timeout';
 
@@ -29,7 +30,8 @@ export default function PatronPaymentPage() {
     // const currency = useCurrencySymbol();
     const currency = '₦';
 
-    function handleLogout() {
+    async function handleLogout() {
+        await serverLogout();
         dispatch(logout());
         router.replace('/login');
     }

@@ -1,7 +1,7 @@
 import { createApi, fetchBaseQuery, BaseQueryFn, FetchArgs, FetchBaseQueryError } from '@reduxjs/toolkit/query/react';
 
-import { refreshTokenSuccess, logout } from '../features/authSlice';
-import axios from 'axios';
+import { logout } from '../features/authSlice';
+import { API_URL, CSRF_HEADER, refreshSession } from '@/lib/session';
 
 export type AppResponse<T = unknown> = {
     status: "success" | "error" | "fail";
@@ -10,16 +10,17 @@ export type AppResponse<T = unknown> = {
     errors?: Record<string, string[] | undefined>;
 };
 
+// Session lives in httpOnly cookies: send them with every request, plus the CSRF header the API requires.
 const baseQuery = fetchBaseQuery({
-    baseUrl: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api',
-    prepareHeaders: (headers, { getState }) => {
-        const token = (getState() as { auth: { token: string | null } }).auth.token;
-        if (token) {
-            headers.set('authorization', `Bearer ${token}`);
-        }
+    baseUrl: API_URL,
+    credentials: 'include',
+    prepareHeaders: (headers) => {
+        Object.entries(CSRF_HEADER).forEach(([k, v]) => headers.set(k, v));
         return headers;
     },
 });
+
+const PUBLIC_PATHS = ['/login', '/register', '/forgot-password', '/handoff'];
 
 const baseQueryWithReauth: BaseQueryFn<
     string | FetchArgs,
@@ -29,30 +30,15 @@ const baseQueryWithReauth: BaseQueryFn<
     let result = await baseQuery(args, api, extraOptions);
 
     if (result.error && result.error.status === 401) {
-        const authState = (api.getState() as { auth: { refreshToken: string | null } }).auth;
-        const refreshToken = authState.refreshToken;
-
-        if (refreshToken) {
-            try {
-                const refreshResult = await axios.post(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'}/auth/refresh-token`, {
-                    refreshToken,
-                });
-
-                if (refreshResult.data) {
-                    const { accessToken, refreshToken: newRefreshToken } = refreshResult.data.data;
-                    api.dispatch(refreshTokenSuccess({ accessToken, refreshToken: newRefreshToken }));
-                    result = await baseQuery(args, api, extraOptions);
-                } else {
-                    api.dispatch(logout());
-                }
-            } catch {
-                api.dispatch(logout());
-                if (typeof window !== 'undefined') {
-                    window.location.href = '/login';
-                }
-            }
+        // The access cookie expired: renew it with the refresh cookie (one shared request) and retry once.
+        if (await refreshSession()) {
+            result = await baseQuery(args, api, extraOptions);
         } else {
             api.dispatch(logout());
+            if (typeof window !== 'undefined' && !PUBLIC_PATHS.some((p) => window.location.pathname.startsWith(p))
+                && !window.location.pathname.startsWith('/shop')) {
+                window.location.href = '/login';
+            }
         }
     }
     return result;

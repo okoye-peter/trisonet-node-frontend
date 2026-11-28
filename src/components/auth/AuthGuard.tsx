@@ -11,14 +11,16 @@ import { ROLES } from '@/types';
 import { useInactivityLogout } from '@/hooks/useInactivityLogout';
 
 export default function AuthGuard({ children }: { children: React.ReactNode }) {
-    const { isAuthenticated, token, isLoading: authLoading } = useAppSelector((state) => state.auth);
+    // No token in the browser any more (httpOnly cookies); isAuthenticated starts from a hint and the
+    // profile request below confirms the session.
+    const { isAuthenticated, isLoading: authLoading } = useAppSelector((state) => state.auth);
     const router = useRouter();
     const pathname = usePathname();
     const dispatch = useAppDispatch();
     const [isChecking, setIsChecking] = useState(true);
 
     const { data: userData, error: userError, isLoading: userQueryLoading } = useGetUserQuery(undefined, {
-        skip: !token || !isAuthenticated,
+        skip: authLoading || !isAuthenticated,
     });
 
     useInactivityLogout();
@@ -85,9 +87,10 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
             // useEffect which runs synchronously BEFORE this child effect — so the Redux
             // store already has the correct token by this point, but the component closure
             // still reflects the pre-dispatch render snapshot.
-            const { isAuthenticated: currentAuth, token: currentToken } = store.getState().auth;
+            const { isAuthenticated: currentAuth, isLoading: stillInitialising } = store.getState().auth;
+            if (stillInitialising) return;
 
-            if (!currentAuth && !currentToken) {
+            if (!currentAuth) {
                 const isPublicPage = pathname?.startsWith('/login') || 
                                    pathname?.startsWith('/register') || 
                                    pathname?.startsWith('/forgot-password');
@@ -99,7 +102,7 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
         };
 
         checkAuth();
-    }, [isAuthenticated, token, router, pathname, dispatch, userData, userError]);
+    }, [isAuthenticated, authLoading, router, pathname, dispatch, userData, userError]);
 
 
     // Show loading screen while checking auth or during auth transitions
@@ -107,8 +110,8 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
         return <LoadingScreen message="Verifying session..." />;
     }
 
-    // If not authenticated and no token, don't render children (the useEffect will redirect)
-    if (!isAuthenticated && !token) {
+    // If not authenticated, don't render children (the useEffect will redirect)
+    if (!isAuthenticated) {
         return <LoadingScreen message="Redirecting to login..." />;
     }
 

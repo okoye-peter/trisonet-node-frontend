@@ -56,8 +56,9 @@ export default function RegisterStoreGuestPage() {
         setIsLoading(true);
         try {
             const res = await api.post('/store-guest/register', { ...values, inviteCode });
-            const { user, accessToken, refreshToken } = res.data.data;
-            dispatch(loginSuccess({ user, accessToken, refreshToken }));
+            // The API set the session cookies; no tokens come back to the page.
+            const { user } = res.data.data;
+            dispatch(loginSuccess({ user }));
             toast.success('Account created!');
             router.push('/shop');
         } catch (error) {

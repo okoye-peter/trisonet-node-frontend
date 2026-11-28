@@ -14,10 +14,10 @@ import { useGetUserQuery } from '@/store/api/userApi';
 // (shop) isn't wrapped in the main AuthGuard.
 export default function ShopLayout({ children }: Readonly<{ children: React.ReactNode }>) {
     const dispatch = useAppDispatch();
-    const { token, isAuthenticated } = useAppSelector((state) => state.auth);
+    const { isAuthenticated, isLoading } = useAppSelector((state) => state.auth);
 
     const { data: userData } = useGetUserQuery(undefined, {
-        skip: !token || !isAuthenticated,
+        skip: isLoading || !isAuthenticated,
     });
 
     useEffect(() => {

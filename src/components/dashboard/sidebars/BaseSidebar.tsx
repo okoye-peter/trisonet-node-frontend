@@ -10,6 +10,7 @@ import { SidebarItem, SidebarProps } from './types';
 import { useAppSelector, useAppDispatch } from '@/store/hooks';
 import { ROLES } from '@/types';
 import { logout } from '@/store/features/authSlice';
+import { serverLogout } from '@/lib/session';
 
 interface BaseSidebarProps extends SidebarProps {
     items: SidebarItem[];
@@ -43,7 +44,8 @@ export function BaseSidebar({ isOpen, onClose, items, isKycVerified = true }: Ba
         }
     };
     
-    const handleUpgrade = () => {
+    const handleUpgrade = async () => {
+        await serverLogout();
         dispatch(logout());
         // Use window.location.href to ensure a fresh state on the public registration page
         window.location.href = '/register/patron';

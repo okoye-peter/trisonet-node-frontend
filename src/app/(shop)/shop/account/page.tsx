@@ -13,6 +13,7 @@ import {
     useRequestStoreGuestUpgradeMutation,
 } from '@/store/api/storeGuestApi';
 import BuyPimModal from '@/components/dashboard/modals/BuyPimModal';
+import { serverLogout } from '@/lib/session';
 
 function useCountdown(deadlineAt: string | null | undefined) {
     const [label, setLabel] = useState('');
@@ -52,7 +53,8 @@ export default function StoreGuestAccountPage() {
     const upgradeRequest = upgradeResponse?.data ?? null;
     const countdown = useCountdown(upgradeRequest?.status === 'pending' ? upgradeRequest.deadlineAt : null);
 
-    function handleLogout() {
+    async function handleLogout() {
+        await serverLogout();
         dispatch(logout());
         router.replace('/login');
     }

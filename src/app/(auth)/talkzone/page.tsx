@@ -23,6 +23,7 @@ import {
 import { useAppSelector } from '@/store/hooks';
 import { useAppDispatch } from '@/store/hooks';
 import { io, Socket } from 'socket.io-client';
+import { getSocketToken } from '@/lib/session';
 import { chatApi, type ChatUser } from '@/store/api/chatApi';
 import {
     useGetUserFriendsQuery,
@@ -69,7 +70,7 @@ export default function TalkzonePage() {
 
 function TalkzonePageContent() {
     const dispatch = useAppDispatch();
-    const { user, token } = useAppSelector((state) => state.auth);
+    const { user, isAuthenticated } = useAppSelector((state) => state.auth);
     const searchParams = useSearchParams();
     const [activeTab, setActiveTab] = useState<TabType>('inbox');
     const [selectedFriendId, setSelectedFriendId] = useState<string | null>(null);
@@ -94,11 +95,11 @@ function TalkzonePageContent() {
     dispatchRef.current = dispatch;
 
     const { data: friendsData, isLoading: loadingFriends } = useGetUserFriendsQuery(undefined, {
-        skip: !token
+        skip: !isAuthenticated
     });
 
     const { data: groupsData, isLoading: loadingGroups } = useListChatGroupsQuery(undefined, {
-        skip: !token
+        skip: !isAuthenticated
     });
 
     const { data: privateMessages } = useGetChatWithFriendQuery(selectedFriendId || '', {
@@ -143,10 +144,11 @@ function TalkzonePageContent() {
     }, [privateMessages, groupMessagesData]);
 
     useEffect(() => {
-        if (!token) return;
+        if (!isAuthenticated) return;
 
         const socketUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api').replace('/api', '');
-        const socket = io(socketUrl, { auth: { token } });
+        // A fresh 5-minute socket token on every (re)connect; the login session itself stays in httpOnly cookies.
+        const socket = io(socketUrl, { auth: (cb) => { getSocketToken().then((token) => cb({ token })); } });
         socketRef.current = socket;
 
         const handleInvalidate = () => {
@@ -178,7 +180,7 @@ function TalkzonePageContent() {
             socket.disconnect();
             socketRef.current = null;
         };
-    }, [token]);
+    }, [isAuthenticated]);
 
     useEffect(() => {
         if (selectedFriendId) {
