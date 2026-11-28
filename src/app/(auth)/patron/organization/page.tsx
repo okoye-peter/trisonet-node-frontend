@@ -29,6 +29,9 @@ import { ColumnDef } from "@tanstack/react-table";
 import type { User as UserType, PatronGroupTransaction } from '@/types';
 
 import { AddMemberModal } from '@/components/dashboard/patron/AddMemberModal';
+
+/** Max patrons per organization, leader included (backend MAX_PATRONS_PER_GROUP; the API also returns meta.maxPatrons). */
+const MAX_PATRONS = 10;
 import { CreditMemberModal } from '@/components/dashboard/patron/CreditMemberModal';
 import { CreateOrganizationForm } from '@/components/dashboard/patron/CreateOrganizationForm';
 import { FundOrganizationModal } from '@/components/dashboard/patron/FundOrganizationModal';
@@ -127,7 +130,7 @@ export default function PatronOrganizationPage() {
         },
         {
             label: 'Patron Members',
-            value: meta?.totalPatrons || 0,
+            value: `${meta?.totalPatrons || 0} / ${meta?.maxPatrons || MAX_PATRONS}`,
             icon: Users,
             color: 'text-indigo-600',
             bg: 'bg-indigo-50'
@@ -143,6 +146,11 @@ export default function PatronOrganizationPage() {
 
 
     const isUnfunded = patronGroup && !patronGroup.isFunded;
+
+    // At most MAX_PATRONS patrons per organization, the leader included (enforced by the API too).
+    const maxPatrons = meta?.maxPatrons || MAX_PATRONS;
+    const patronSlotsLeft = Math.max(0, maxPatrons - (meta?.totalPatrons || 0));
+    const isOrganizationFull = !!meta && patronSlotsLeft === 0;
 
     if (isLoading) return <LoadingScreen />;
     if (isError) return <div>Error loading dashboard</div>;
@@ -369,10 +377,17 @@ export default function PatronOrganizationPage() {
                                 <div className="space-y-3">
                                     <Button
                                         onClick={() => setIsAddModalOpen(true)}
-                                        className="w-full h-14 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs uppercase tracking-widest shadow-xl shadow-indigo-950/20 transition-all active:scale-95"
+                                        disabled={isOrganizationFull}
+                                        className="w-full h-14 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs uppercase tracking-widest shadow-xl shadow-indigo-950/20 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
-                                        <UserPlus size={18} className="mr-3" /> Create New Patron
+                                        <UserPlus size={18} className="mr-3" /> {isOrganizationFull ? 'Organization Full' : 'Create New Patron'}
                                     </Button>
+                                    <p className="text-xs font-medium leading-snug text-center text-indigo-200/70">
+                                        You can add up to {maxPatrons - 1} patrons to your organization ({maxPatrons} in total with you as leader).{' '}
+                                        {isOrganizationFull
+                                            ? "You've reached the limit."
+                                            : `You can add ${patronSlotsLeft} more.`}
+                                    </p>
                                     <Button
                                         onClick={() => setIsCreditModalOpen(true)}
                                         className="w-full h-14 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-black text-xs uppercase tracking-widest shadow-xl shadow-purple-950/20 transition-all active:scale-95"
