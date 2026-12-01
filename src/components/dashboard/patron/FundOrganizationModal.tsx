@@ -96,11 +96,11 @@ export function FundOrganizationModal({ initialName, initialPlan, onSuccess }: F
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-md bg-zinc-900/60">
+        <div className="fixed inset-0 z-[60] flex overflow-y-auto overscroll-contain p-4 backdrop-blur-md bg-zinc-900/60">
             <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="w-full max-w-lg"
+                className="w-full max-w-lg m-auto"
             >
                 <Card className="p-8 rounded-[2rem] border-zinc-100 shadow-2xl bg-white overflow-hidden relative">
                     <div className="absolute top-0 inset-x-0 h-2 bg-gradient-to-r from-orange-400 to-rose-400" />

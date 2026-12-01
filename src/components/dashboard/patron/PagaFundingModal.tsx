@@ -126,7 +126,7 @@ export function PagaFundingModal({ open, onOpenChange }: PagaFundingModalProps) 
 
     return (
         <Dialog open={open} onOpenChange={handleClose}>
-            <DialogContent className="sm:max-w-[500px] rounded-[2.5rem] p-0 overflow-hidden border-none shadow-2xl">
+            <DialogContent className="sm:max-w-[500px] rounded-[2.5rem] p-0 overflow-y-auto overflow-x-hidden border-none shadow-2xl">
                 <div className="bg-emerald-600 p-8 text-white relative overflow-hidden">
                     <div className="absolute top-0 right-0 -translate-y-1/2 translate-x-1/2 w-40 h-40 bg-white/10 rounded-full blur-3xl" />
                     <DialogHeader className="relative z-10 text-left">

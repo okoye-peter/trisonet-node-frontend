@@ -69,8 +69,8 @@ export function AddMemberModal({ open, onOpenChange, isCoPatron = false }: AddMe
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-[500px] rounded-[2.5rem] p-0 overflow-hidden border-none shadow-2xl">
-                <div className="bg-indigo-600 p-8 text-white relative overflow-hidden">
+            <DialogContent className="sm:max-w-[500px] rounded-[2.5rem] p-0 overflow-hidden border-none shadow-2xl flex flex-col gap-0 max-h-[calc(100dvh-2rem)]">
+                <div className="bg-indigo-600 p-8 text-white relative overflow-hidden shrink-0">
                     <div className="absolute top-0 right-0 -translate-y-1/2 translate-x-1/2 w-40 h-40 bg-white/10 rounded-full blur-3xl" />
                     <DialogHeader className="relative z-10">
                         <DialogTitle className="text-3xl font-black tracking-tighter">Add New {isCoPatron ? 'Co-Patron' : 'Member'}</DialogTitle>
@@ -81,8 +81,8 @@ export function AddMemberModal({ open, onOpenChange, isCoPatron = false }: AddMe
                 </div>
                 
                 <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className=" space-y-6">
-                        <div className="space-y-4 p-8">
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 min-h-0">
+                        <div className="space-y-4 p-8 flex-1 min-h-0 overflow-y-auto">
                             <FormField
                                 control={form.control}
                                 name="name"
@@ -147,7 +147,7 @@ export function AddMemberModal({ open, onOpenChange, isCoPatron = false }: AddMe
                             />
                         </div>
 
-                        <DialogFooter className="pt-8 pb-8 px-8 border-t border-zinc-50">
+                        <DialogFooter className="mx-0 mb-0 shrink-0 bg-white pt-6 pb-8 px-8 border-t border-zinc-50">
                             <Button 
                                 type="button" 
                                 variant="ghost" 

@@ -360,7 +360,7 @@ export default function DashboardPage() {
 
 
     // Don't render anything until we've checked sessionStorage (avoids flash on SSR)
-    if (!welcomeReady) return <LoadingScreen />;
+    if (!welcomeReady || user?.role === ROLES.PATRON) return <LoadingScreen />;
 
     if (showWelcome) {
         return <WelcomeVideo onEnded={() => {
@@ -786,7 +786,7 @@ export default function DashboardPage() {
 
             {/* Wallet History Dialog */}
             <Dialog open={isWalletHistoryOpen} onOpenChange={setIsWalletHistoryOpen}>
-                <DialogContent className="sm:max-w-[560px] rounded-3xl border-none shadow-2xl p-0 overflow-hidden">
+                <DialogContent className="sm:max-w-[560px] rounded-3xl border-none shadow-2xl p-0 overflow-y-auto overflow-x-hidden">
                     <div className="p-6 text-white bg-emerald-600">
                         <DialogHeader>
                             <DialogTitle className="flex items-center gap-2 text-xl font-black">

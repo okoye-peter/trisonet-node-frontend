@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { useAppSelector } from '@/store/hooks';
 import { cn } from '@/lib/utils';
+import { ROLES } from '@/types';
 import {
     LayoutGrid,
     CheckCircle2,
@@ -17,7 +18,8 @@ export function BottomNav() {
     const pathname = usePathname();
 
     const navItems = [
-        { icon: LayoutGrid, label: 'Dashboard', href: '/dashboard' },
+        // Patrons have their own dashboard; /dashboard is the customer one (Asset Depot etc.).
+        { icon: LayoutGrid, label: 'Dashboard', href: user?.role === ROLES.PATRON ? '/patron/dashboard' : '/dashboard' },
         { icon: CheckCircle2, label: 'Wins', href: '/transactions' },
         { icon: User, label: 'Profile', href: '/profile' },
         { icon: Settings, label: 'Settings', href: '/settings' },

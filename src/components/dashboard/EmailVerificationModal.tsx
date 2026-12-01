@@ -91,13 +91,13 @@ export default function EmailVerificationModal({
                         onClick={onClose}
                     />
                     
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
+                    <div className="fixed inset-0 z-50 flex p-4 overflow-y-auto">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95, y: 20 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.95, y: 20 }}
                             transition={{ duration: 0.3 }}
-                            className="relative w-full max-w-lg p-6 overflow-hidden border shadow-2xl bg-white/80 border-white/20 rounded-3xl md:p-8 backdrop-blur-xl"
+                            className="m-auto relative w-full max-w-lg p-6 overflow-hidden border shadow-2xl bg-white/80 border-white/20 rounded-3xl md:p-8 backdrop-blur-xl"
                         >
                             <div className="flex items-center justify-between mb-8">
                                 <div className="flex items-center gap-3">

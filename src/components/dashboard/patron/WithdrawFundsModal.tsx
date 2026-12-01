@@ -126,7 +126,7 @@ export function WithdrawFundsModal({ open, onOpenChange, wallets }: WithdrawFund
 
     return (
         <Dialog open={open} onOpenChange={handleClose}>
-            <DialogContent className="sm:max-w-[500px] rounded-[2.5rem] p-0 overflow-hidden border-none shadow-2xl bg-white">
+            <DialogContent className="sm:max-w-[500px] rounded-[2.5rem] p-0 overflow-y-auto overflow-x-hidden border-none shadow-2xl bg-white">
                 <div className="bg-zinc-900 p-8 text-white relative overflow-hidden">
                     <div className="absolute top-0 right-0 -translate-y-1/2 translate-x-1/2 w-40 h-40 bg-white/5 rounded-full blur-3xl" />
                     <DialogHeader className="relative z-10">

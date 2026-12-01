@@ -42,13 +42,13 @@ export default function PublicNoticeBanner() {
                     />
 
                     {/* Modal */}
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                    <div className="fixed inset-0 overflow-y-auto overscroll-contain z-50 flex p-4">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.92, y: 24 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.92, y: 24 }}
                             transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                            className="relative w-full max-w-md overflow-hidden rounded-[2rem] bg-white shadow-2xl"
+                            className="m-auto relative w-full max-w-md overflow-hidden rounded-[2rem] bg-white shadow-2xl"
                         >
                             {/* Coloured header strip */}
                             <div className="relative bg-linear-to-br from-indigo-600 to-purple-600 px-8 pt-10 pb-14 text-white text-center overflow-hidden">

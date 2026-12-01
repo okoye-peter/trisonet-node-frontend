@@ -93,13 +93,13 @@ export default function BlockedAccountModal({ isOpen, onSuccess, onLogout }: Blo
     return (
         <AnimatePresence>
             {/* Backdrop absorbs all clicks — nothing behind the modal is reachable */}
-            <div className="fixed inset-0 flex items-center justify-center p-4 z-200 bg-zinc-950/80 backdrop-blur-sm" onClick={(e) => e.stopPropagation()}>
+            <div className="fixed inset-0 overflow-y-auto overscroll-contain flex p-4 z-200 bg-zinc-950/80 backdrop-blur-sm" onClick={(e) => e.stopPropagation()}>
                 <motion.div
                     initial={{ opacity: 0, scale: 0.95, y: 20 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.95, y: 20 }}
                     transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                    className="relative w-full max-w-md overflow-hidden bg-white shadow-2xl rounded-[2.5rem]"
+                    className="m-auto relative w-full max-w-md overflow-hidden bg-white shadow-2xl rounded-[2.5rem]"
                 >
                     {/* Header */}
                     <div className="relative flex items-center justify-center overflow-hidden h-28 bg-linear-to-br from-red-500 via-rose-500 to-red-600">

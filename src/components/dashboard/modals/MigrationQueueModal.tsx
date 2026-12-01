@@ -22,14 +22,14 @@ export default function MigrationQueueModal({ isOpen, onClose, pendingCount, wee
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+                    className="fixed inset-0 overflow-y-auto overscroll-contain z-50 flex p-4 bg-black/40 backdrop-blur-sm"
                 >
                     <motion.div
                         initial={{ opacity: 0, scale: 0.92, y: 24 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.92, y: 24 }}
                         transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-                        className="relative w-full max-w-md overflow-hidden bg-white shadow-2xl rounded-3xl"
+                        className="m-auto relative w-full max-w-md overflow-hidden bg-white shadow-2xl rounded-3xl"
                     >
                         {/* Header */}
                         <div className="relative p-6 pb-8 overflow-hidden bg-gradient-to-br from-amber-500 via-orange-500 to-amber-600">

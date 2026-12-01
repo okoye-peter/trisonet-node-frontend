@@ -96,7 +96,7 @@ export function CreditMemberModal({ open, onOpenChange, currentBalance }: Credit
 
     return (
         <Dialog open={open} onOpenChange={handleClose}>
-            <DialogContent className="sm:max-w-[500px] rounded-[2.5rem] p-0 overflow-hidden border-none shadow-2xl">
+            <DialogContent className="sm:max-w-[500px] rounded-[2.5rem] p-0 overflow-y-auto overflow-x-hidden border-none shadow-2xl">
                 <div className="relative p-8 overflow-hidden text-white bg-purple-600">
                     <div className="absolute top-0 right-0 w-40 h-40 translate-x-1/2 -translate-y-1/2 rounded-full bg-white/10 blur-3xl" />
                     <DialogHeader className="relative z-10">

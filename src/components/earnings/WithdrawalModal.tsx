@@ -114,7 +114,7 @@ export function WithdrawalModal({ open, onOpenChange, earningWallet }: Withdrawa
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-[calc(100%-2rem)] md:max-w-[500px] rounded-3xl md:rounded-[2rem] border-none shadow-2xl overflow-hidden p-0 bg-white dark:bg-zinc-950">
+            <DialogContent className="max-w-[calc(100%-2rem)] md:max-w-[500px] rounded-3xl md:rounded-[2rem] border-none shadow-2xl overflow-y-auto overflow-x-hidden p-0 bg-white dark:bg-zinc-950">
                 <AnimatePresence mode="wait">
                     {!isSuccess ? (
                         <motion.div

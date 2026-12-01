@@ -35,13 +35,13 @@ export default function MigrationRequestModal({ isOpen, onClose }: MigrationRequ
                     />
                     
                     {/* Modal Wrapper */}
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
+                    <div className="fixed inset-0 z-50 flex p-4 overflow-y-auto">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95, y: 20 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.95, y: 20 }}
                             transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                            className="relative w-full max-w-lg overflow-hidden bg-[#162a35] border border-cyan-500/20 rounded-[2.5rem] p-8 md:p-10 shadow-2xl flex flex-col items-center text-center text-white"
+                            className="m-auto relative w-full max-w-lg overflow-hidden bg-[#162a35] border border-cyan-500/20 rounded-[2.5rem] p-8 md:p-10 shadow-2xl flex flex-col items-center text-center text-white"
                         >
                             {/* Blue/Cyan Glow Ring */}
                             <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-cyan-400 to-transparent opacity-60" />

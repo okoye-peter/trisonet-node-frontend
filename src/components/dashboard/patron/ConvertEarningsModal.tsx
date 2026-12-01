@@ -85,7 +85,7 @@ export default function ConvertEarningsModal({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-[450px] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden bg-white">
+            <DialogContent className="sm:max-w-[450px] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-y-auto overflow-x-hidden bg-white">
                 <DialogHeader className="p-8 pb-4">
                     <DialogTitle className="text-2xl font-black tracking-tight text-zinc-900">Convert Assets</DialogTitle>
                     <DialogDescription className="text-zinc-500 font-medium text-sm">

@@ -44,13 +44,13 @@ export default function Level1StatusModal({
                     />
                     
                     {/* Modal Wrapper */}
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
+                    <div className="fixed inset-0 z-50 flex p-4 overflow-y-auto">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95, y: 20 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.95, y: 20 }}
                             transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                            className="relative w-full max-w-lg overflow-hidden bg-white rounded-[2.5rem] p-8 md:p-10 shadow-2xl flex flex-col items-center text-center text-zinc-800 border border-zinc-100"
+                            className="m-auto relative w-full max-w-lg overflow-hidden bg-white rounded-[2.5rem] p-8 md:p-10 shadow-2xl flex flex-col items-center text-center text-zinc-800 border border-zinc-100"
                         >
                             {/* Arrow Header Icon */}
                             <div className="flex items-center justify-center h-24 w-24 rounded-full bg-blue-50/80 mb-6 border border-blue-100/50 relative">

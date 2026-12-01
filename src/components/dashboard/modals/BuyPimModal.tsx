@@ -365,12 +365,12 @@ export default function BuyPimModal({ isOpen, onClose, activationData }: BuyPimM
 
     return createPortal(
         <AnimatePresence>
-            <div className="fixed inset-0 flex items-center justify-center p-4 z-9999 bg-zinc-950/60 backdrop-blur-sm">
+            <div className="fixed inset-0 overflow-y-auto overscroll-contain flex p-4 z-9999 bg-zinc-950/60 backdrop-blur-sm">
                 <motion.div
                     initial={{ opacity: 0, scale: 0.95, y: 20 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                    className="relative w-full max-w-md overflow-hidden bg-white shadow-2xl rounded-[2.5rem]"
+                    className="m-auto relative w-full max-w-md overflow-hidden bg-white shadow-2xl rounded-[2.5rem]"
                 >
                     {/* Header */}
                     <div className="flex items-center justify-between p-6 border-b border-zinc-100">

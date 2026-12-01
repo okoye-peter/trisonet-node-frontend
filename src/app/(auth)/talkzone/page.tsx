@@ -734,12 +734,12 @@ function TalkzonePageContent() {
             {/* CREATE GROUP MODAL */}
             <AnimatePresence>
                 {showCreateGroup && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-md">
+                    <div className="fixed inset-0 overflow-y-auto overscroll-contain z-50 flex p-4 bg-black/40 backdrop-blur-md">
                         <motion.div
                             initial={{ scale: 0.9, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
                             exit={{ scale: 0.9, opacity: 0 }}
-                            className="w-full max-w-md p-6 bg-white border shadow-2xl rounded-3xl border-zinc-200"
+                            className="m-auto w-full max-w-md p-6 bg-white border shadow-2xl rounded-3xl border-zinc-200"
                         >
                             <h3 className="mb-4 text-lg font-black text-zinc-900">Create Chat Group</h3>
                             <form onSubmit={handleCreateGroupSubmit} className="space-y-4">
@@ -798,12 +798,12 @@ function TalkzonePageContent() {
             {/* DISCOVER USERS MODAL */}
             <AnimatePresence>
                 {showDiscover && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-md">
+                    <div className="fixed inset-0 overflow-y-auto overscroll-contain z-50 flex p-4 bg-black/40 backdrop-blur-md">
                         <motion.div
                             initial={{ scale: 0.9, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
                             exit={{ scale: 0.9, opacity: 0 }}
-                            className="w-full max-w-lg rounded-3xl border border-zinc-200 bg-white p-6 shadow-2xl flex flex-col max-h-[80vh]"
+                            className="m-auto w-full max-w-lg rounded-3xl border border-zinc-200 bg-white p-6 shadow-2xl flex flex-col max-h-[80vh]"
                         >
                             <div className="flex items-center justify-between mb-4">
                                 <h3 className="text-lg font-black text-zinc-900">Discover Users</h3>
@@ -870,12 +870,12 @@ function TalkzonePageContent() {
             {/* ADD MEMBER MODAL */}
             <AnimatePresence>
                 {showAddMember && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-md">
+                    <div className="fixed inset-0 overflow-y-auto overscroll-contain z-50 flex p-4 bg-black/40 backdrop-blur-md">
                         <motion.div
                             initial={{ scale: 0.9, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
                             exit={{ scale: 0.9, opacity: 0 }}
-                            className="w-full max-w-sm p-6 bg-white border shadow-2xl rounded-3xl border-zinc-200"
+                            className="m-auto w-full max-w-sm p-6 bg-white border shadow-2xl rounded-3xl border-zinc-200"
                         >
                             <h3 className="mb-2 text-lg font-black text-zinc-900">Add Member to Group</h3>
                             <p className="mb-4 text-xs font-medium text-zinc-500">Enter a friend&apos;s exact username or email address to add them to this chat channel.</p>

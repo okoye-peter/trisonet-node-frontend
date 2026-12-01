@@ -61,6 +61,13 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
                 return;
             }
 
+            // /dashboard is the customer dashboard (Asset Depot, migration, etc.) - patrons
+            // reaching it via a shared link or a stale ?next= go to their own dashboard.
+            if (isAuthenticated && isPatron && isDashboard) {
+                router.replace('/patron/dashboard');
+                return;
+            }
+
             // Mandatory KYC Verification Check (Only for Customers)
             const hasVerifiedLevel2 = user.hasVerifiedLevel2;
 
