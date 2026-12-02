@@ -29,9 +29,10 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { cn } from "@/lib/utils";
 import { useCurrencySymbol } from "@/hooks/useCurrencySymbol";
+import { useAppSelector } from "@/store/hooks";
 
 const createCreditSchema = (currency: string) => z.object({
-    member_id: z.string().min(1, "Please select a member"),
+    member_id: z.string().min(1, "Please select a sub-patron"),
     amount: z.coerce.number().min(1000, `Minimum credit amount is ${currency}1,000`),
 });
 
@@ -46,6 +47,7 @@ interface CreditMemberModalProps {
 export function CreditMemberModal({ open, onOpenChange, currentBalance }: CreditMemberModalProps) {
     // const currency = useCurrencySymbol();
     const currency = '₦';
+    const user = useAppSelector((state) => state.auth.user);
     const [searchQuery, setSearchQuery] = useState("");
     const debouncedSearch = useDebounce(searchQuery, 500);
     
@@ -74,11 +76,11 @@ export function CreditMemberModal({ open, onOpenChange, currentBalance }: Credit
 
         try {
             await creditMember(values).unwrap();
-            toast.success("Member credited successfully!");
+            toast.success("Sub-patron credited successfully!");
             handleClose();
         } catch (err: unknown) {
             const error = err as { data?: { message?: string } };
-            toast.error(error.data?.message || "Failed to credit member");
+            toast.error(error.data?.message || "Failed to credit sub-patron");
         }
     };
 
@@ -89,7 +91,7 @@ export function CreditMemberModal({ open, onOpenChange, currentBalance }: Credit
     };
 
     const memberOptions = (membersData?.data?.members || []).map(m => ({
-        label: m.name,
+        label: String(m.id) === String(user?.id) ? `${m.name} (You)` : m.name,
         value: m.id,
         subLabel: m.email
     }));
@@ -100,9 +102,9 @@ export function CreditMemberModal({ open, onOpenChange, currentBalance }: Credit
                 <div className="relative p-8 overflow-hidden text-white bg-purple-600">
                     <div className="absolute top-0 right-0 w-40 h-40 translate-x-1/2 -translate-y-1/2 rounded-full bg-white/10 blur-3xl" />
                     <DialogHeader className="relative z-10">
-                        <DialogTitle className="text-3xl font-black tracking-tighter">Credit Member</DialogTitle>
+                        <DialogTitle className="text-3xl font-black tracking-tighter">Credit Sub-Patron</DialogTitle>
                         <DialogDescription className="font-medium text-purple-100/70">
-                            Transfer funds from the organization wallet to a member's direct wallet.
+                            Move money from the organization balance into a sub-patron&apos;s patronage wallet (or your own), so they can register customers.
                         </DialogDescription>
                     </DialogHeader>
                 </div>
@@ -127,12 +129,12 @@ export function CreditMemberModal({ open, onOpenChange, currentBalance }: Credit
                                 name="member_id"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Select Member</FormLabel>
+                                        <FormLabel className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Select Sub-Patron</FormLabel>
                                         <SearchableSelect 
                                             items={memberOptions}
                                             value={field.value}
                                             onValueChange={field.onChange}
-                                            placeholder="Search members by name or email..."
+                                            placeholder="Search sub-patrons by name or email..."
                                             searchValue={searchQuery}
                                             onSearchChange={setSearchQuery}
                                             isLoading={isFetching}

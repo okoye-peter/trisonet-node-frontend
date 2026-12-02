@@ -81,7 +81,7 @@ export default function PatronDashboardPage() {
                 gradient: 'from-indigo-600/10 to-indigo-600/5'
             },
             {
-                label: 'Patron Members',
+                label: 'Patron Facilitators',
                 value: patronData.meta?.members?.total || 0,
                 icon: UserPlus,
                 color: 'text-purple-600',
@@ -89,7 +89,9 @@ export default function PatronDashboardPage() {
                 gradient: 'from-purple-600/10 to-purple-600/5'
             },
             {
-                label: 'Patron Balance',
+                key: 'organization',
+                label: 'Organization Balance',
+                description: "Your organization's main fund. It doesn't pay for registrations directly: credit it to your sub-patrons' patronage wallets so they can register customers.",
                 value: patronBalance,
                 prefix: currency,
                 icon: Wallet,
@@ -99,6 +101,7 @@ export default function PatronDashboardPage() {
             },
             {
                 label: 'Patronage Wallet',
+                description: 'Pays the activation fee for each customer registered through you. A balance of 0 means no registration slots yet.',
                 value: patronageWalletBalance,
                 prefix: '₦',
                 icon: CreditCard,
@@ -108,9 +111,10 @@ export default function PatronDashboardPage() {
             }
         ];
 
-        return patronData.patronGroup?.type === 'group' 
-            ? allStats 
-            : allStats.filter(s => s.label !== 'Patron Balance');
+        // PHP-created organizations have a NULL type, so only an explicit 'individual' is excluded.
+        return patronData.patronGroup && patronData.patronGroup.type !== 'individual'
+            ? allStats
+            : allStats.filter(s => s.key !== 'organization');
     }, [patronData, user]);
 
     const { data: plansResponse, isLoading: isLoadingPlans } = useGetPatronPlansQuery();
@@ -166,7 +170,7 @@ export default function PatronDashboardPage() {
                             Managing <span className="text-transparent bg-clip-text bg-linear-to-r from-indigo-400 to-purple-400">{patronData?.patronGroup?.name || 'Organization'}</span>
                         </h1>
                         <p className="max-w-lg mt-4 text-lg font-medium leading-relaxed text-white/50">
-                            Welcome back, {user?.name?.split(' ')[0] || 'Patron'}. Your organization&lsquo;s financial ecosystem is thriving. Monitor members and manage distributions from here.
+                            Welcome back, {user?.name?.split(' ')[0] || 'Patron'}. Your organization&lsquo;s financial ecosystem is thriving. Monitor your patrons and manage distributions from here.
                         </p>
                     </div>
 
@@ -212,6 +216,9 @@ export default function PatronDashboardPage() {
                                         <CountUp end={stat.value} duration={2} separator="," decimals={stat.value % 1 !== 0 ? 2 : 0} />
                                     </h3>
                                 </div>
+                                {stat.description && (
+                                    <p className="mt-3 text-xs font-medium leading-relaxed text-zinc-500">{stat.description}</p>
+                                )}
                             </div>
                         </CardContent>
                     </Card>
@@ -221,7 +228,7 @@ export default function PatronDashboardPage() {
             {/* Main Content Grid */}
             <div className="grid gap-10">
                 {/* Transactions Section */}
-                {patronData?.patronGroup?.type === 'group' && (
+                {patronData?.patronGroup && patronData.patronGroup.type !== 'individual' && (
                     <motion.div variants={itemVariants} className="space-y-6">
                         <div className="px-2">
                             <h2 className="text-3xl font-black tracking-tighter text-zinc-900">Activity Log</h2>
@@ -251,7 +258,7 @@ export default function PatronDashboardPage() {
                                                     <div className="flex-1 min-w-0">
                                                         <div className="flex items-center justify-between gap-2">
                                                             <h4 className="text-xs font-black tracking-widest uppercase truncate text-zinc-900">
-                                                                {tx.type === 'credit' ? 'Organization Funding' : 'Member Distribution'}
+                                                                {tx.type === 'credit' ? 'Organization Funding' : 'Sub-Patron Distribution'}
                                                             </h4>
                                                             <span className={cn(
                                                                 "font-black text-sm tracking-tighter",

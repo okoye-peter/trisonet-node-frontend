@@ -143,6 +143,30 @@ export default function PatronPaymentPage() {
 
     if (!isAuthenticated || !user) return null;
 
+    // Organization members don't pay anything themselves: they're activated once their leader funds the organization.
+    if (user.isGroupPatron && !user.isOrganizationLeader) {
+        return (
+            <div className="min-h-screen bg-gradient-to-br from-[#f5f3ff] via-white to-[#ede9fe] flex items-center justify-center p-4">
+                <div className="w-full max-w-lg p-8 text-center bg-white border shadow-xl rounded-3xl shadow-zinc-200/80 border-zinc-100">
+                    <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#6639ff] shadow-lg shadow-[#6639ff]/30 mb-4">
+                        <Lock className="text-white w-7 h-7" />
+                    </div>
+                    <h1 className="text-2xl font-black text-[#040021] tracking-tight">Waiting for your organization</h1>
+                    <p className="mt-3 text-sm font-medium leading-relaxed text-zinc-500">
+                        You&apos;re a sub-patron in an organization, so you don&apos;t make a payment yourself. Your account unlocks once your
+                        organization leader funds the organization balance. Your leader then credits your patronage wallet from it.
+                    </p>
+                    <button
+                        onClick={handleLogout}
+                        className="inline-flex items-center gap-1.5 mt-6 text-xs font-bold text-zinc-400 hover:text-red-500 transition-colors"
+                    >
+                        <LogOut size={14} /> Logout
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="min-h-screen bg-gradient-to-br from-[#f5f3ff] via-white to-[#ede9fe] flex items-center justify-center p-4">
             <div className="w-full max-w-lg">
@@ -159,7 +183,9 @@ export default function PatronPaymentPage() {
                     </div>
                     <h1 className="text-2xl font-black text-[#040021] tracking-tight">Activate Your Account</h1>
                     <p className="mt-1 text-sm font-medium text-zinc-500">
-                        Complete your initial deposit to unlock the patron dashboard.
+                        {user.isGroupPatron
+                            ? "Fund your organization to unlock the patron dashboard. This deposit goes into your organization balance, which you then credit to your sub-patrons' patronage wallets."
+                            : 'Complete your initial deposit to unlock the patron dashboard.'}
                     </p>
                 </div>
 

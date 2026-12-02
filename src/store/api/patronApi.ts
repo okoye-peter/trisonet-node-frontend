@@ -14,8 +14,11 @@ export interface PatronAdminLinkRow {
     id: string;
     code: string;
     active: boolean;
-    type: 'group' | 'individual';
+    /** organization = an old per-organization link kept disabled because the leader already had their own */
+    type: 'individual' | 'leader' | 'co-patron' | 'organization';
     name: string;
+    /** the organization the patron belongs to (leader / co-patron) */
+    organization: string | null;
     patron: { id: string; name: string; email: string } | null;
     patronageBalance: number;
     /** the admin's remaining share this round (half of the round's slots, rounded down) */
@@ -59,7 +62,7 @@ export const patronApi = apiSlice.injectEndpoints({
         getPatronPlans: builder.query<AppResponse<PatronPlanDetail[]>, void>({
             query: () => 'patrons/plans',
         }),
-        getPatronDashboard: builder.query<AppResponse<PatronDashboardResponse>, { page?: number } | void>({
+        getPatronDashboard: builder.query<AppResponse<PatronDashboardResponse>, { page?: number; txPage?: number } | void>({
             query: (params) => ({
                 url: 'patrons/dashboard',
                 params: params || {},
@@ -95,6 +98,22 @@ export const patronApi = apiSlice.injectEndpoints({
             }),
             invalidatesTags: ['User'],
         }),
+        /** Deactivate (active: false) or reactivate a patron facilitator. */
+        setPatronFacilitatorStatus: builder.mutation<AppResponse<{ id: string; isDeactivated: boolean }>, { id: string; active: boolean }>({
+            query: ({ id, active }) => ({
+                url: `patrons/members/${id}/status`,
+                method: 'PATCH',
+                body: { active },
+            }),
+            invalidatesTags: ['User'],
+        }),
+        deletePatronFacilitator: builder.mutation<AppResponse<{ id: string }>, string>({
+            query: (id) => ({
+                url: `patrons/members/${id}`,
+                method: 'DELETE',
+            }),
+            invalidatesTags: ['User'],
+        }),
         createPatronGroup: builder.mutation<AppResponse<void>, { name: string; amount: number; type: string; plan: string }>({
             query: (body) => ({
                 url: 'patrons/create-group',
@@ -114,6 +133,13 @@ export const patronApi = apiSlice.injectEndpoints({
         fundPatronGroup: builder.mutation<AppResponse<{ reference: string, amount: number, account_detail: PagaVirtualAccountDetails }>, { amount: number }>({
             query: (body) => ({
                 url: 'patrons/fund-group',
+                method: 'POST',
+                body,
+            }),
+        }),
+        topUpPatronGroup: builder.mutation<AppResponse<{ reference: string; amount: number; subtotal: number; charge: number; account_detail: PagaVirtualAccountDetails }>, { amount: number }>({
+            query: (body) => ({
+                url: 'patrons/top-up-group',
                 method: 'POST',
                 body,
             }),
@@ -176,8 +202,11 @@ export const {
     useGetPatronBeneficiariesQuery,
     useAddPatronMemberMutation,
     useCreatePatronGroupMutation,
+    useSetPatronFacilitatorStatusMutation,
+    useDeletePatronFacilitatorMutation,
     useCreditPatronMemberMutation,
     useFundPatronGroupMutation,
+    useTopUpPatronGroupMutation,
     useCheckPatronFundingStatusQuery,
     useLazyCheckPatronFundingStatusQuery,
     useSendPatronWithdrawalOtpMutation,

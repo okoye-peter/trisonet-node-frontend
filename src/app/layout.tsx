@@ -27,7 +27,8 @@ export default function RootLayout({
                 <Providers>
                     {children}
                 </Providers>
-                <Toaster position="top-center" richColors closeButton />
+                {/* 8s (sonner's default is 4s, too fast to read on a phone); hovering pauses it, the close button dismisses early */}
+                <Toaster position="top-center" richColors closeButton duration={8000} />
             </body>
         </html>
     );

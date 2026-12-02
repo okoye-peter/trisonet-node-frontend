@@ -11,7 +11,8 @@ import { useGetPatronAdminLinksQuery, type PatronAdminLinkRow } from '@/store/ap
 import { formatNaira } from '@/lib/shopUtils';
 
 /**
- * Admin member account only: one registration link per patron leader/organization.
+ * Admin member account only: one registration link per top-level patron (individual patron,
+ * organization leader or sub-patron), each paid from that patron's own patronage wallet.
  * Available slots = how many more customers the patron's patronage balance can pay for.
  */
 export default function PatronLinksPage() {
@@ -29,6 +30,7 @@ export default function PatronLinksPage() {
             .filter(r => !onlyWithSlots || (r.active && r.availableSlots > 0))
             .filter(r => !term
                 || r.name.toLowerCase().includes(term)
+                || r.organization?.toLowerCase().includes(term)
                 || r.patron?.name.toLowerCase().includes(term)
                 || r.patron?.email.toLowerCase().includes(term));
     }, [report, search, onlyWithSlots]);
@@ -63,7 +65,9 @@ export default function PatronLinksPage() {
                 <p className="text-zinc-400 font-medium text-sm max-w-2xl">
                     Share a patron&apos;s link to register customers under them. Each registration is paid from that
                     patron&apos;s patronage wallet ({formatNaira(report.activationFee)} per customer) and earns you the member commission.
-                    Each round you can use half of a patron&apos;s slots; the link reopens once the patron&apos;s own members use the other half.
+                    Organization leaders and sub-patrons each have their own link and wallet; the organization balance is never used.
+                    Each round you can use half of a patron&apos;s slots; the link reopens once the patron&apos;s own registrations
+                    (theirs and their patron facilitators&apos;) use the other half.
                 </p>
             </div>
 
@@ -112,7 +116,10 @@ export default function PatronLinksPage() {
                                         <td className="p-4">
                                             <p className="font-black text-zinc-900">{row.name}</p>
                                             <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-                                                {row.type === 'group' ? `Organization · paid by ${row.patron?.name ?? '-'}` : row.patron?.email}
+                                                {row.type === 'leader' && `Leader · ${row.organization}`}
+                                                {row.type === 'co-patron' && `Sub-patron · ${row.organization}`}
+                                                {row.type === 'individual' && row.patron?.email}
+                                                {row.type === 'organization' && `Old organization link · paid by ${row.patron?.name ?? '-'}`}
                                             </p>
                                         </td>
                                         <td className="p-4 font-bold text-zinc-700">{formatNaira(row.patronageBalance)}</td>
@@ -127,7 +134,7 @@ export default function PatronLinksPage() {
                                             )}
                                             {row.round.status === 'waiting_for_members' && (
                                                 <p className="mt-1 text-[10px] font-bold text-amber-600">
-                                                    Locked until the patron&apos;s members register {row.round.membersRemaining} more
+                                                    Locked until the patron&apos;s side registers {row.round.membersRemaining} more
                                                 </p>
                                             )}
                                         </td>
@@ -144,7 +151,7 @@ export default function PatronLinksPage() {
                                                     title={row.availableSlots > 0
                                                         ? linkUrl(row)
                                                         : row.round.status === 'waiting_for_members'
-                                                            ? `You've used your half for this round. Reopens after the patron's members register ${row.round.membersRemaining} more`
+                                                            ? `You've used your half for this round. Reopens after the patron's side registers ${row.round.membersRemaining} more`
                                                             : 'No slots: the patron needs to fund their patronage wallet'}
                                                 >
                                                     <Copy size={14} className="mr-2" /> Copy link

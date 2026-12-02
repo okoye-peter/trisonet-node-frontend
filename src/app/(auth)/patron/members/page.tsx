@@ -7,23 +7,44 @@ import {
     UserPlus,
     Search,
     Filter,
-    ArrowUpRight,
     Copy,
     Phone,
     Calendar,
-    MoreVertical,
+    Ban,
+    CheckCircle2,
+    Trash2,
+    Loader2,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { useGetPatronDashboardQuery, useGetPatronAdminMemberQuery } from '@/store/api/patronApi';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {
+    useGetPatronDashboardQuery,
+    useGetPatronAdminMemberQuery,
+    useSetPatronFacilitatorStatusMutation,
+    useDeletePatronFacilitatorMutation,
+} from '@/store/api/patronApi';
 import { formatNaira } from '@/lib/shopUtils';
 import LoadingScreen from '@/components/LoadingScreen';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { DataTable } from "@/components/ui/data-table";
 import { ColumnDef } from "@tanstack/react-table";
 import type { User } from '@/types';
 import { AddMemberModal } from '@/components/dashboard/patron/AddMemberModal';
+
+type Facilitator = User & { _count: { patronees: number } };
+type PendingAction = { facilitator: Facilitator; action: 'deactivate' | 'activate' | 'delete' };
 
 const containerVariants: Variants = {
     hidden: { opacity: 0 },
@@ -35,10 +56,10 @@ const containerVariants: Variants = {
     }
 };
 
-const columns: ColumnDef<User & { _count: { patronees: number } }>[] = [
+const buildColumns = (onAction: (pending: PendingAction) => void): ColumnDef<Facilitator>[] => [
     {
         accessorKey: "name",
-        header: "Patron Member",
+        header: "Patron Facilitator",
         cell: ({ row }) => (
             <div className="flex items-center gap-3">
                 <div className="h-10 w-10 rounded-2xl bg-linear-to-br from-indigo-500 to-purple-500 flex items-center justify-center font-black text-white text-xs shadow-xl shadow-indigo-100/50">
@@ -83,20 +104,75 @@ const columns: ColumnDef<User & { _count: { patronees: number } }>[] = [
         )
     },
     {
+        id: "status",
+        header: "Status",
+        cell: ({ row }) => row.original.isDeactivated ? (
+            <span className="font-black text-rose-600 bg-rose-50 px-3 py-1 rounded-lg text-[10px] uppercase tracking-widest">Deactivated</span>
+        ) : (
+            <span className="font-black text-emerald-600 bg-emerald-50 px-3 py-1 rounded-lg text-[10px] uppercase tracking-widest">Active</span>
+        )
+    },
+    {
         id: "actions",
         header: "Actions",
-        cell: ({ row }) => (
-            <div className="flex items-center gap-2">
-                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 transition-all">
-                    <ArrowUpRight size={14} />
-                </Button>
-                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-zinc-400 hover:text-rose-600 hover:bg-rose-50 transition-all">
-                    <MoreVertical size={14} />
-                </Button>
-            </div>
-        )
+        cell: ({ row }) => {
+            const facilitator = row.original;
+            return (
+                <div className="flex items-center gap-2">
+                    {facilitator.isDeactivated ? (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onAction({ facilitator, action: 'activate' })}
+                            className="h-8 rounded-lg text-[10px] font-black uppercase tracking-widest text-emerald-600 border-emerald-100 hover:bg-emerald-50"
+                        >
+                            <CheckCircle2 size={14} className="mr-1" /> Activate
+                        </Button>
+                    ) : (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onAction({ facilitator, action: 'deactivate' })}
+                            className="h-8 rounded-lg text-[10px] font-black uppercase tracking-widest text-amber-600 border-amber-100 hover:bg-amber-50"
+                        >
+                            <Ban size={14} className="mr-1" /> Deactivate
+                        </Button>
+                    )}
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Delete ${facilitator.name}`}
+                        onClick={() => onAction({ facilitator, action: 'delete' })}
+                        className="h-8 w-8 rounded-lg text-zinc-400 hover:text-rose-600 hover:bg-rose-50 transition-all"
+                    >
+                        <Trash2 size={14} />
+                    </Button>
+                </div>
+            );
+        }
     }
 ];
+
+const CONFIRM_COPY: Record<PendingAction['action'], { title: (name: string) => string; body: string; button: string; tone: string }> = {
+    deactivate: {
+        title: (name) => `Deactivate ${name}?`,
+        body: "They won't be able to log in, and their referral link will stop registering customers on your wallet. Customers they already brought in stay in your network. You can activate them again at any time.",
+        button: 'Deactivate',
+        tone: 'bg-amber-600 hover:bg-amber-700',
+    },
+    activate: {
+        title: (name) => `Activate ${name}?`,
+        body: 'They will be able to log in again, and their referral link will register customers on your wallet.',
+        button: 'Activate',
+        tone: 'bg-emerald-600 hover:bg-emerald-700',
+    },
+    delete: {
+        title: (name) => `Delete ${name}?`,
+        body: "Their account is removed and they can't log in again. Customers they already brought in stay in your network. This can't be undone from here, so deactivate them instead if they might come back. A facilitator with money still in their wallet can't be deleted until they withdraw it.",
+        button: 'Delete',
+        tone: 'bg-rose-600 hover:bg-rose-700',
+    },
+};
 
 export default function PatronMembersPage() {
     const { user } = useAppSelector((state) => state.auth);
@@ -108,6 +184,27 @@ export default function PatronMembersPage() {
     
     const members = (dashboardData?.data?.members || []).filter(m => String(m.patronId) === String(user?.id));
     const meta = dashboardData?.data?.meta;
+
+    const [pending, setPending] = useState<PendingAction | null>(null);
+    const [setStatus, { isLoading: isSettingStatus }] = useSetPatronFacilitatorStatusMutation();
+    const [deleteFacilitator, { isLoading: isDeleting }] = useDeletePatronFacilitatorMutation();
+    const isWorking = isSettingStatus || isDeleting;
+    const columns = useMemo(() => buildColumns(setPending), []);
+
+    const confirmPending = async () => {
+        if (!pending) return;
+        const { facilitator, action } = pending;
+        try {
+            const res = action === 'delete'
+                ? await deleteFacilitator(String(facilitator.id)).unwrap()
+                : await setStatus({ id: String(facilitator.id), active: action === 'activate' }).unwrap();
+            toast.success(res.message || 'Done');
+            setPending(null);
+        } catch (err: unknown) {
+            const error = err as { data?: { message?: string } };
+            toast.error(error.data?.message || 'Something went wrong, please try again');
+        }
+    };
 
     if (isLoading) return <LoadingScreen />;
 
@@ -122,14 +219,14 @@ export default function PatronMembersPage() {
                 <div className="space-y-4">
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-600">
                         <Users size={12} className="fill-indigo-600/20" />
-                        <span className="text-[10px] font-black uppercase tracking-widest">Member Directory</span>
+                        <span className="text-[10px] font-black uppercase tracking-widest">Facilitator Directory</span>
                     </div>
                     <div>
                         <h1 className="text-4xl lg:text-6xl font-black tracking-tighter text-zinc-900 leading-[0.8]">
-                            Patron Members
+                            Patron Facilitators
                         </h1>
                         <p className="mt-4 text-zinc-400 font-medium text-sm lg:text-base max-w-xl">
-                            Manage your organization&apos;s network of patrons and their associated beneficiaries.
+                            Manage your patron facilitators and the beneficiaries they bring in.
                         </p>
                     </div>
                 </div>
@@ -139,17 +236,17 @@ export default function PatronMembersPage() {
                         onClick={() => setIsAddModalOpen(true)}
                         className="rounded-2xl bg-zinc-900 hover:bg-black text-white h-14 px-8 font-black text-xs uppercase tracking-widest shadow-2xl shadow-zinc-200 transition-all active:scale-95"
                     >
-                        <UserPlus size={18} className="mr-2" /> Add New Member
+                        <UserPlus size={18} className="mr-2" /> Add Patron Facilitator
                     </Button>
                 </div>
             </div>
 
             <div className="grid gap-6 md:grid-cols-3">
                 <Card className="bg-white rounded-[2.5rem] p-6 border border-zinc-100 shadow-sm">
-                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-300 mb-1">Total Patrons</p>
+                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-300 mb-1">Total Facilitators</p>
                     <div className="flex items-end gap-2">
                         <h3 className="text-4xl font-black text-zinc-900 tracking-tighter">{members.length}</h3>
-                        <span className="text-[10px] font-bold text-emerald-500 mb-2 uppercase tracking-widest">Members</span>
+                        <span className="text-[10px] font-bold text-emerald-500 mb-2 uppercase tracking-widest">Facilitators</span>
                     </div>
                 </Card>
                 <Card className="bg-white rounded-[2.5rem] p-6 border border-zinc-100 shadow-sm">
@@ -186,7 +283,7 @@ export default function PatronMembersPage() {
                             </p>
                             {adminMember.roundStatus === 'waiting_for_members' && (
                                 <p className="text-xs font-bold text-amber-600 mt-1">
-                                    Opens again after your members register {adminMember.membersRemaining} more customer(s).
+                                    Opens again after you and your patron facilitators register {adminMember.membersRemaining} more customer(s).
                                 </p>
                             )}
                         </div>
@@ -222,16 +319,35 @@ export default function PatronMembersPage() {
                             columns={columns} 
                             data={members} 
                             searchKey="name"
-                            searchPlaceholder="Filter members..."
+                            searchPlaceholder="Filter facilitators..."
                         />
                     </div>
                 </CardContent>
             </Card>
 
-            <AddMemberModal 
-                open={isAddModalOpen} 
-                onOpenChange={setIsAddModalOpen} 
+            <AddMemberModal
+                open={isAddModalOpen}
+                onOpenChange={setIsAddModalOpen}
             />
+
+            <AlertDialog open={!!pending} onOpenChange={(open) => { if (!open && !isWorking) setPending(null); }}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>{pending ? CONFIRM_COPY[pending.action].title(pending.facilitator.name) : ''}</AlertDialogTitle>
+                        <AlertDialogDescription>{pending ? CONFIRM_COPY[pending.action].body : ''}</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={isWorking}>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={confirmPending}
+                            disabled={isWorking}
+                            className={pending ? CONFIRM_COPY[pending.action].tone : ''}
+                        >
+                            {isWorking ? <Loader2 className="h-4 w-4 animate-spin" /> : pending ? CONFIRM_COPY[pending.action].button : ''}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </motion.div>
     );
 }

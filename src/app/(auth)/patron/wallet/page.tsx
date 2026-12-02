@@ -61,6 +61,10 @@ export default function PatronWalletPage() {
     const isAdminMember = !!adminMemberResponse?.data?.isAdminMember;
     const isMemberPatron = !!user?.patronId || isAdminMember;
     const isTopLevel = !!user && !isMemberPatron;
+    // Group patrons never fund their patronage wallet directly: the leader funds the organization balance
+    // and credits patronage wallets from it. Only individual patrons get the Fund button.
+    const isGroupPatron = !!user?.isGroupPatron;
+    const canFundDirectly = isTopLevel && !isGroupPatron;
 
     if (isLoadingWallets || isLoadingAdminMember) return <LoadingScreen />;
 
@@ -113,7 +117,7 @@ export default function PatronWalletPage() {
                                     {withdrawableWallet?.type === 'indirect' ? 'GKWTH Wallet' : 'Direct Wallet'}
                                 </h3>
                                 <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest mt-1">
-                                    {isMemberPatron ? 'Member Commissions' : 'Daily Asset Rewards'}
+                                    {isMemberPatron ? 'Facilitator Commissions' : 'Daily Asset Rewards'}
                                 </p>
                             </div>
                             <div className="h-14 w-14 rounded-2xl bg-zinc-50 flex items-center justify-center text-zinc-400">
@@ -159,11 +163,11 @@ export default function PatronWalletPage() {
                                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-white/60 mb-4">
                                     {isTopLevel ? <Unlock size={12} /> : <Lock size={12} />}
                                     <span className="text-[10px] font-black uppercase tracking-widest">
-                                        {isTopLevel ? "Treasury Fund" : "Parent Treasury"}
+                                        {isTopLevel ? "Not Withdrawable" : "Organization Leader's Wallet"}
                                     </span>
                                 </div>
                                 <h3 className="text-2xl font-black text-white tracking-tight">Patronage Wallet</h3>
-                                <p className="text-xs font-bold text-white/40 uppercase tracking-widest mt-1">Sponsorship & Growth</p>
+                                <p className="text-xs font-bold text-white/40 uppercase tracking-widest mt-1">Pays for customer registrations</p>
                             </div>
                             <div className="h-14 w-14 rounded-2xl bg-white/5 flex items-center justify-center text-white/40">
                                 <Shield size={24} />
@@ -172,7 +176,7 @@ export default function PatronWalletPage() {
 
                         <div className="mt-auto relative z-10">
                             <p className="text-[10px] font-black uppercase tracking-widest text-white/30">
-                                {isParentPatronage ? "Available to Organization" : "Reserved Sponsorship Funds"}
+                                {isParentPatronage ? "Available to your organization" : "Available for registrations"}
                             </p>
                             <h2 className="text-4xl sm:text-5xl font-black text-white tracking-tighter mt-2">
                                 {'₦'}{(patronageWallet?.amount || 0).toLocaleString()}
@@ -183,13 +187,23 @@ export default function PatronWalletPage() {
                                     <Info size={16} className="text-indigo-400 shrink-0 mt-0.5" />
                                     <p className="text-xs font-medium text-white/60 leading-relaxed">
                                         {isParentPatronage
-                                            ? "This is the patronage treasury of your organization leader. It is used to fund network growth and member activations."
-                                            : "Reserved for member activations and network growth. Funds here can be used to sponsor new members. You can withdraw these funds or add more."}
+                                            ? "This is your organization leader's patronage wallet. The activation fee for each customer registered in your organization is paid from it."
+                                            : isGroupPatron
+                                                ? user?.isOrganizationLeader
+                                                    ? "Each customer registered through you has their activation fee paid from this wallet. As an organization leader you don't fund it directly: top up the organization balance, then credit this wallet (yours or a sub-patron's) from the Organization page. This money can't be withdrawn to your bank."
+                                                    : "Each customer registered through you has their activation fee paid from this wallet. Your organization leader credits it from the organization balance; you can't fund it yourself. This money can't be withdrawn to your bank."
+                                                : "Each customer registered through your links or patron facilitators has their activation fee paid from this wallet. More money here means more registration slots. Add money with Fund. This money can't be withdrawn to your bank, only used for registrations."}
                                     </p>
                                 </div>
                             </div>
 
-                            {isTopLevel ? (
+                            {isGroupPatron && user?.isOrganizationLeader ? (
+                                <Link href="/patron/organization" className="block mt-6">
+                                    <Button className="w-full h-14 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-black uppercase tracking-widest transition-all">
+                                        Go to Organization <ArrowUpRight size={18} className="ml-2" />
+                                    </Button>
+                                </Link>
+                            ) : canFundDirectly ? (
                                 <div className="grid grid-cols-2 gap-4 mt-6">
                                     {patronageWallet?.userId?.toString() === user?.id?.toString() && (
                                         <Button

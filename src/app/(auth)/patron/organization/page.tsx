@@ -13,11 +13,15 @@ import {
     Phone,
     User,
     ChevronRight,
+    ChevronLeft,
     TrendingUp,
     ShieldCheck,
     Briefcase,
-    Wallet
+    Wallet,
+    PlusCircle
 } from 'lucide-react';
+import { useAppSelector } from '@/store/hooks';
+import { TopUpOrganizationModal } from '@/components/dashboard/patron/TopUpOrganizationModal';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useGetPatronDashboardQuery } from '@/store/api/patronApi';
@@ -63,7 +67,7 @@ const itemVariants: Variants = {
 const coPatronColumns: ColumnDef<UserType>[] = [
     {
         accessorKey: "name",
-        header: "Partner Name",
+        header: "Sub-Patron Name",
         cell: ({ row }) => (
             <div className="flex items-center gap-3">
                 <div className="h-9 w-9 rounded-xl bg-linear-to-br from-orange-500 to-rose-500 flex items-center justify-center font-bold text-white text-[10px] shadow-lg shadow-rose-100">
@@ -108,17 +112,25 @@ const PLANS = [
 export default function PatronOrganizationPage() {
     // const currency = useCurrencySymbol();
     const currency = '₦';
-    const [page, setPage] = useState(1);
+    // Recent Activity page (10 per page); members aren't listed here, so they stay on page 1.
+    const [txPage, setTxPage] = useState(1);
     const [activeTab, setActiveTab] = useState<'copatrons' | 'transactions'>('copatrons');
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [isCreditModalOpen, setIsCreditModalOpen] = useState(false);
+    const [isTopUpModalOpen, setIsTopUpModalOpen] = useState(false);
+    const user = useAppSelector((state) => state.auth.user);
 
-    const { data: dashboardData, isLoading, isError, refetch } = useGetPatronDashboardQuery({ page });
+    const { data: dashboardData, isLoading, isFetching, isError, refetch } = useGetPatronDashboardQuery({ page: 1, txPage });
 
     const patronGroup = dashboardData?.data?.patronGroup;
     const meta = dashboardData?.data?.meta;
     const coPatrons = dashboardData?.data?.coPatrons || [];
     const transactions = dashboardData?.data?.transactions || [];
+    const txMeta = meta?.transactions;
+    const txTotalPages = txMeta?.totalPages || 1;
+    const txTotal = txMeta?.total || 0;
+    const txFrom = txTotal === 0 ? 0 : (txPage - 1) * 10 + 1;
+    const txTo = Math.min(txPage * 10, txTotal);
 
     const stats = useMemo(() => [
         {
@@ -129,7 +141,7 @@ export default function PatronOrganizationPage() {
             bg: 'bg-emerald-50'
         },
         {
-            label: 'Patron Members',
+            label: 'Sub-Patrons (incl. you)',
             value: `${meta?.totalPatrons || 0} / ${meta?.maxPatrons || MAX_PATRONS}`,
             icon: Users,
             color: 'text-indigo-600',
@@ -146,6 +158,10 @@ export default function PatronOrganizationPage() {
 
 
     const isUnfunded = patronGroup && !patronGroup.isFunded;
+    // Only the leader of a funded group organization can top up (the API enforces the same).
+    // PHP-created organizations have a NULL type, so only an explicit 'individual' is excluded.
+    const canTopUp = !!patronGroup && !isUnfunded && patronGroup.type !== 'individual'
+        && String(patronGroup.userId) === String(user?.id);
 
     // At most MAX_PATRONS patrons per organization, the leader included (enforced by the API too).
     const maxPatrons = meta?.maxPatrons || MAX_PATRONS;
@@ -189,7 +205,7 @@ export default function PatronOrganizationPage() {
                         {patronGroup?.name || 'Organization Profile'}
                     </h1>
                     <p className="mt-3 text-zinc-400 font-medium text-sm">
-                        Central command for your organization&apos;s members, finances, and growth.
+                        Central command for your organization&apos;s sub-patrons, finances, and growth.
                     </p>
                 </div>
 
@@ -302,7 +318,7 @@ export default function PatronOrganizationPage() {
                                         activeTab === 'copatrons' ? "text-zinc-900" : "text-zinc-300 hover:text-zinc-400"
                                     )}
                                 >
-                                    Organization Partners
+                                    Sub-Patrons
                                     {activeTab === 'copatrons' && (
                                         <motion.div layoutId="activeTab" className="absolute bottom-0 left-0 right-0 h-1 bg-orange-600 rounded-full" />
                                     )}
@@ -328,10 +344,10 @@ export default function PatronOrganizationPage() {
                                     columns={coPatronColumns}
                                     data={coPatrons}
                                     searchKey="name"
-                                    searchPlaceholder="Filter partners..."
+                                    searchPlaceholder="Filter sub-patrons..."
                                 />
                             ) : (
-                                <div className="space-y-4">
+                                <div className={cn("space-y-4 transition-opacity", isFetching && "opacity-50")}>
                                     {transactions.length === 0 ? (
                                         <div className="py-10 text-center text-zinc-400 text-sm font-bold uppercase tracking-widest">No activity log found</div>
                                     ) : (
@@ -349,11 +365,42 @@ export default function PatronOrganizationPage() {
                                                         <p className="text-[10px] text-zinc-400 font-bold mt-0.5">{new Date(tx.createdAt).toLocaleDateString()}</p>
                                                     </div>
                                                 </div>
-                                                <p className={cn("text-sm font-black tracking-tighter", tx.type === 'credit' ? "text-emerald-600" : "text-rose-600")}>
-                                                    {tx.type === 'credit' ? '+' : '-'}{currency}{tx.amount.toLocaleString()}
+                                                <p className={cn("shrink-0 pl-4 whitespace-nowrap text-sm font-black tracking-tighter", tx.type === 'credit' ? "text-emerald-600" : "text-rose-600")}>
+                                                    {tx.type === 'credit' ? '+' : '-'}{currency}{Number(tx.amount).toLocaleString()}
                                                 </p>
                                             </div>
                                         ))
+                                    )}
+
+                                    {txTotalPages > 1 && (
+                                        <div className="flex flex-col items-center justify-between gap-3 pt-4 border-t sm:flex-row border-zinc-100">
+                                            <p className="text-xs font-bold text-zinc-400">
+                                                Showing {txFrom}–{txTo} of {txTotal}
+                                            </p>
+                                            <div className="flex items-center gap-2">
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => setTxPage(p => Math.max(1, p - 1))}
+                                                    disabled={txPage <= 1 || isFetching}
+                                                    className="h-9 px-3 text-xs font-bold rounded-xl"
+                                                >
+                                                    <ChevronLeft size={14} className="mr-1" /> Previous
+                                                </Button>
+                                                <span className="px-2 text-xs font-black text-zinc-600">
+                                                    Page {txPage} of {txTotalPages}
+                                                </span>
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => setTxPage(p => Math.min(txTotalPages, p + 1))}
+                                                    disabled={txPage >= txTotalPages || isFetching}
+                                                    className="h-9 px-3 text-xs font-bold rounded-xl"
+                                                >
+                                                    Next <ChevronRight size={14} className="ml-1" />
+                                                </Button>
+                                            </div>
+                                        </div>
                                     )}
                                 </div>
                             )}
@@ -375,15 +422,23 @@ export default function PatronOrganizationPage() {
                                 </div>
 
                                 <div className="space-y-3">
+                                    {canTopUp && (
+                                        <Button
+                                            onClick={() => setIsTopUpModalOpen(true)}
+                                            className="w-full h-14 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-widest shadow-xl shadow-emerald-950/20 transition-all active:scale-95"
+                                        >
+                                            <PlusCircle size={18} className="mr-3" /> Top Up Organization
+                                        </Button>
+                                    )}
                                     <Button
                                         onClick={() => setIsAddModalOpen(true)}
                                         disabled={isOrganizationFull}
                                         className="w-full h-14 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs uppercase tracking-widest shadow-xl shadow-indigo-950/20 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
-                                        <UserPlus size={18} className="mr-3" /> {isOrganizationFull ? 'Organization Full' : 'Create New Patron'}
+                                        <UserPlus size={18} className="mr-3" /> {isOrganizationFull ? 'Organization Full' : 'Create New Sub-Patron'}
                                     </Button>
                                     <p className="text-xs font-medium leading-snug text-center text-indigo-200/70">
-                                        You can add up to {maxPatrons - 1} patrons to your organization ({maxPatrons} in total with you as leader).{' '}
+                                        You can add up to {maxPatrons - 1} sub-patrons to your organization ({maxPatrons} in total with you as leader).{' '}
                                         {isOrganizationFull
                                             ? "You've reached the limit."
                                             : `You can add ${patronSlotsLeft} more.`}
@@ -392,7 +447,7 @@ export default function PatronOrganizationPage() {
                                         onClick={() => setIsCreditModalOpen(true)}
                                         className="w-full h-14 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-black text-xs uppercase tracking-widest shadow-xl shadow-purple-950/20 transition-all active:scale-95"
                                     >
-                                        <TrendingUp size={18} className="mr-3" /> Credit Patron Member
+                                        <TrendingUp size={18} className="mr-3" /> Credit Sub-Patron
                                     </Button>
                                 </div>
                             </div>
@@ -433,6 +488,13 @@ export default function PatronOrganizationPage() {
                 open={isCreditModalOpen}
                 onOpenChange={setIsCreditModalOpen}
                 currentBalance={meta?.walletBalance || 0}
+            />
+
+            <TopUpOrganizationModal
+                open={isTopUpModalOpen}
+                onOpenChange={setIsTopUpModalOpen}
+                currentBalance={meta?.walletBalance || 0}
+                onSuccess={refetch}
             />
         </motion.div>
     );

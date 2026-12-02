@@ -108,6 +108,11 @@ export interface User {
     invitedById?: string | null;
     pendingPatronType?: string | null;
     patronActivated?: boolean;
+    /** in a group organization (not an individual patron): never funds their own patronage wallet */
+    isGroupPatron?: boolean;
+    isOrganizationLeader?: boolean;
+    /** suspended (users.is_deactivated), e.g. a patron facilitator deactivated by their leader */
+    isDeactivated?: boolean;
     isPendingLevel2Migration?: boolean;
     canAccessAuction?: boolean;
     patronPlan?: {

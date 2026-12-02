@@ -151,7 +151,7 @@ export default function PatronBeneficiariesPage() {
                         Beneficiaries
                     </h1>
                     <p className="mt-2 text-zinc-400 font-medium text-sm max-w-2xl">
-                        A total of {meta?.total || 0} activated customers in your network. This includes your direct recruits and customers recruited by your organization members.
+                        A total of {meta?.total || 0} activated customers in your network. This includes your direct recruits and customers recruited by your patron facilitators.
                     </p>
                 </div>
             </div>

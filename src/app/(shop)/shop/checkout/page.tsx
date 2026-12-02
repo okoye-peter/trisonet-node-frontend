@@ -28,7 +28,7 @@ const checkoutSchema = z.object({
     fullName: z.string().min(2, 'Full name is required'),
     // Only collected (and required) for guest checkout — a logged-in buyer's
     // account email is used instead. See onSubmit / the isAuthenticated branch below.
-    email: z.string().email('A valid email is required').optional().or(z.literal('')),
+    email: z.string().trim().email('A valid email is required').optional().or(z.literal('')),
     phone: z.string().min(7, 'A valid phone number is required'),
     address: z.string().min(5, 'Delivery address is required'),
     city: z.string().min(2, 'City is required'),

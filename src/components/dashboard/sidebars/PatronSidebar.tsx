@@ -8,7 +8,6 @@ import {
     Wallet,
     LayoutGrid,
     Building2,
-    TrendingUp,
     User,
     History,
     ShoppingBag,
@@ -45,12 +44,11 @@ export function PatronSidebar({ isOpen, onClose }: SidebarProps) {
             { icon: LayoutGrid, label: 'Dashboard', href: '/patron/dashboard' },
             { icon: ShoppingBag, label: 'Shop', href: '/shop' },
             { icon: User, label: 'Profile Settings', href: '/profile' },
-            { icon: Users, label: 'Members', href: '/patron/members' },
+            { icon: Users, label: 'Patron Facilitators', href: '/patron/members' },
             { icon: Link2, label: 'Patron Links', href: '/patron/links' },
             { icon: Building2, label: 'Organization', href: '/patron/organization' },
             { icon: UserPlus, label: 'Beneficiaries', href: '/patron/beneficiaries' },
             { icon: Wallet, label: 'Wallet', href: '/patron/wallet' },
-            { icon: TrendingUp, label: 'Earnings', href: '/patron/earnings' },
             { icon: History, label: 'Withdrawals', href: '/patron/withdrawals' },
         ];
 
@@ -63,11 +61,10 @@ export function PatronSidebar({ isOpen, onClose }: SidebarProps) {
         const isMember = !!user?.patronId;
         return items.filter(item => {
             if (item.label === 'Patron Links') return isAdminMember;
-            // The admin member account works through its links, not its own members/earnings.
-            if (isAdminMember && (item.label === 'Members' || item.label === 'Earnings')) return false;
+            // The admin member account works through its links, not its own members.
+            if (isAdminMember && item.label === 'Patron Facilitators') return false;
             if (item.label === 'Organization') return belongsToPatronGroup;
-            if (item.label === 'Members') return !isMember;
-            if (item.label === 'Earnings') return !isMember;
+            if (item.label === 'Patron Facilitators') return !isMember;
             return true;
         });
     }, [belongsToPatronGroup, isRestrictedGroupPatron, user?.patronId, isAdminMember]);

@@ -28,9 +28,10 @@ import { Input } from "@/components/ui/input";
 import { useAddPatronMemberMutation } from "@/store/api/patronApi";
 
 const addMemberSchema = z.object({
-    name: z.string().min(3, "Name must be at least 3 characters"),
-    email: z.string().email("Invalid email address"),
-    phone: z.string().min(10, "Invalid phone number"),
+    // trim first: phone keyboards add a trailing space after autocomplete, which failed .email()
+    name: z.string().trim().min(3, "Name must be at least 3 characters"),
+    email: z.string().trim().email("Invalid email address"),
+    phone: z.string().trim().min(10, "Invalid phone number"),
     password: z.string().optional(),
 });
 
@@ -58,12 +59,12 @@ export function AddMemberModal({ open, onOpenChange, isCoPatron = false }: AddMe
     const onSubmit = async (values: AddMemberValues) => {
         try {
             await addMember({...values, isCoPatron }).unwrap();
-            toast.success("Member added successfully!");
+            toast.success(isCoPatron ? "Sub-patron added successfully!" : "Patron facilitator added successfully!");
             onOpenChange(false);
             form.reset();
         } catch (err: unknown) {
             const error = err as { data?: { message?: string } };
-            toast.error(error.data?.message || "Failed to add member");
+            toast.error(error.data?.message || (isCoPatron ? "Failed to add sub-patron" : "Failed to add patron facilitator"));
         }
     };
 
@@ -73,9 +74,9 @@ export function AddMemberModal({ open, onOpenChange, isCoPatron = false }: AddMe
                 <div className="bg-indigo-600 p-8 text-white relative overflow-hidden shrink-0">
                     <div className="absolute top-0 right-0 -translate-y-1/2 translate-x-1/2 w-40 h-40 bg-white/10 rounded-full blur-3xl" />
                     <DialogHeader className="relative z-10">
-                        <DialogTitle className="text-3xl font-black tracking-tighter">Add New {isCoPatron ? 'Co-Patron' : 'Member'}</DialogTitle>
+                        <DialogTitle className="text-3xl font-black tracking-tighter">Add {isCoPatron ? 'Sub-Patron' : 'Patron Facilitator'}</DialogTitle>
                         <DialogDescription className="text-indigo-100/70 font-medium">
-                            Enroll a new {isCoPatron ? 'co-patron' : 'member'} into your organization. They will receive their login credentials via SMS.
+                            {isCoPatron ? 'Enroll a new sub-patron into your organization.' : 'Enroll a new patron facilitator.'} They will receive their login credentials via SMS.
                         </DialogDescription>
                     </DialogHeader>
                 </div>
@@ -161,7 +162,7 @@ export function AddMemberModal({ open, onOpenChange, isCoPatron = false }: AddMe
                                 disabled={isLoading}
                                 className="h-12 px-8 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs uppercase tracking-widest shadow-xl shadow-indigo-100 transition-all active:scale-95 disabled:opacity-50"
                             >
-                                Enroll Member
+                                {isCoPatron ? 'Enroll Sub-Patron' : 'Enroll Facilitator'}
                             </Button>
                         </DialogFooter>
                     </form>
