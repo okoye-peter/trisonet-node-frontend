@@ -21,22 +21,30 @@ export interface PatronAdminLinkRow {
     organization: string | null;
     patron: { id: string; name: string; email: string } | null;
     patronageBalance: number;
-    /** the admin's remaining share this round (half of the round's slots, rounded down) */
+    /** what the admin can still register from this patron's first funding */
     availableSlots: number;
-    round: PatronAdminLinkRound;
+    access: PatronAdminAccess;
     registered: number;
     earned: number;
 }
 
-export interface PatronAdminLinkRound {
-    adminSlots: number;
-    /** registrations the patron's own members still need to make before the link reopens */
-    membersRemaining: number;
-    status: 'open' | 'waiting_for_members' | 'needs_funding';
-    walletSlots: number;
-    roundSlots: number | null;
+/**
+ * The admin only ever uses half of a patron's FIRST funding (individual: first activation payment;
+ * organization patron: their share of the organization's first credit). Once that first funding is used
+ * up, by anyone, the admin's access ends for good.
+ */
+export type PatronAdminAccessStatus = 'open' | 'not_funded' | 'quota_used' | 'first_funding_used' | 'needs_funding';
+
+export interface PatronAdminAccess {
+    firstFunding: number;
+    firstFundingSlots: number;
     adminQuota: number;
     adminUsed: number;
+    /** all registrations charged to the wallet so far (admin's and the patron's own) */
+    registrations: number;
+    adminSlots: number;
+    walletSlots: number;
+    status: PatronAdminAccessStatus;
 }
 
 export interface PatronAdminLinksResponse {
@@ -52,8 +60,12 @@ export interface PatronAdminMemberInfo {
         patronageBalance: number;
         activationFee: number;
         availableSlots: number;
-        membersRemaining: number;
-        roundStatus: PatronAdminLinkRound['status'];
+        firstFunding: number;
+        firstFundingSlots: number;
+        adminQuota: number;
+        adminUsed: number;
+        registrations: number;
+        status: PatronAdminAccessStatus;
     } | null;
 }
 

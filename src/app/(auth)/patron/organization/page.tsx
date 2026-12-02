@@ -234,6 +234,49 @@ export default function PatronOrganizationPage() {
                 ))}
             </div>
 
+            {/* Transparency: the admin may only use (half of) the organization's FIRST funding, through each patron it's credited to */}
+            {patronGroup.firstFunding && patronGroup.firstFunding.amount > 0 && (() => {
+                const { amount, distributed } = patronGroup.firstFunding;
+                const left = Math.max(0, amount - distributed);
+                const pct = Math.min(100, Math.round((distributed / amount) * 100));
+                return (
+                    <motion.div variants={itemVariants}>
+                        <Card className="bg-white rounded-[2rem] p-6 border border-indigo-100 shadow-sm space-y-4">
+                            <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+                                <div>
+                                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-600">First funding &amp; admin access</p>
+                                    <p className="mt-1 text-xs leading-relaxed text-zinc-500 max-w-2xl">
+                                        The Trisonet admin can only use your organization&apos;s first funding: half of the registrations it pays for,
+                                        through the patronage wallet of each patron you credit it to (yours included). Once it has all been credited out
+                                        and used, the admin&apos;s access ends. Money you top up later is never used by the admin.
+                                    </p>
+                                </div>
+                                <span className={cn("self-start px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest whitespace-nowrap", left > 0 ? "bg-amber-50 text-amber-700" : "bg-zinc-100 text-zinc-500")}>
+                                    {left > 0 ? `${currency}${left.toLocaleString()} still to credit` : 'All credited out'}
+                                </span>
+                            </div>
+                            <div className="grid gap-3 sm:grid-cols-3">
+                                <div className="p-3 rounded-xl bg-zinc-50">
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">First funding</p>
+                                    <p className="text-sm font-black text-zinc-900">{currency}{amount.toLocaleString()}</p>
+                                </div>
+                                <div className="p-3 rounded-xl bg-zinc-50">
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Credited to patrons</p>
+                                    <p className="text-sm font-black text-zinc-900">{currency}{distributed.toLocaleString()}</p>
+                                </div>
+                                <div className="p-3 rounded-xl bg-zinc-50">
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Still to credit</p>
+                                    <p className="text-sm font-black text-zinc-900">{currency}{left.toLocaleString()}</p>
+                                    <div className="h-1.5 mt-1 overflow-hidden rounded-full bg-zinc-200">
+                                        <div className="h-full bg-indigo-500 rounded-full" style={{ width: `${pct}%` }} />
+                                    </div>
+                                </div>
+                            </div>
+                        </Card>
+                    </motion.div>
+                );
+            })()}
+
             <div className="grid gap-10 lg:grid-cols-3">
                 {/* Details & Leader Info */}
                 <div className="lg:col-span-2 space-y-8">

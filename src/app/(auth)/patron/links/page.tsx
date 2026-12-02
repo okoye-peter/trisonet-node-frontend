@@ -7,8 +7,16 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import LoadingScreen from '@/components/LoadingScreen';
-import { useGetPatronAdminLinksQuery, type PatronAdminLinkRow } from '@/store/api/patronApi';
+import { useGetPatronAdminLinksQuery, type PatronAdminLinkRow, type PatronAdminAccessStatus } from '@/store/api/patronApi';
 import { formatNaira } from '@/lib/shopUtils';
+
+const ACCESS_NOTE: Record<PatronAdminAccessStatus, string> = {
+    open: '',
+    not_funded: 'No first funding yet',
+    quota_used: "Ended: you've used your half of the first funding",
+    first_funding_used: 'Ended: first funding used up',
+    needs_funding: "The patron's wallet can't pay for a registration right now",
+};
 
 /**
  * Admin member account only: one registration link per top-level patron (individual patron,
@@ -66,8 +74,8 @@ export default function PatronLinksPage() {
                     Share a patron&apos;s link to register customers under them. Each registration is paid from that
                     patron&apos;s patronage wallet ({formatNaira(report.activationFee)} per customer) and earns you the member commission.
                     Organization leaders and sub-patrons each have their own link and wallet; the organization balance is never used.
-                    Each round you can use half of a patron&apos;s slots; the link reopens once the patron&apos;s own registrations
-                    (theirs and their patron facilitators&apos;) use the other half.
+                    You can only use a patron&apos;s first funding: half of the registrations it pays for. Once the first funding is
+                    used up (by you or the patron), the link stops for good; money they fund later is never available to you.
                 </p>
             </div>
 
@@ -127,15 +135,14 @@ export default function PatronLinksPage() {
                                             <span className={`px-3 py-1 rounded-lg text-xs font-black ${row.availableSlots > 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}`}>
                                                 {row.availableSlots.toLocaleString()}
                                             </span>
-                                            {row.round.roundSlots !== null && (
+                                            {row.access.firstFundingSlots > 0 && (
                                                 <p className="mt-1 text-[10px] font-bold text-zinc-400">
-                                                    Round: {row.round.adminUsed}/{row.round.adminQuota} used of {row.round.roundSlots}
+                                                    First funding {formatNaira(row.access.firstFunding)}: you {row.access.adminUsed}/{row.access.adminQuota},
+                                                    spent {Math.min(row.access.registrations, row.access.firstFundingSlots)}/{row.access.firstFundingSlots}
                                                 </p>
                                             )}
-                                            {row.round.status === 'waiting_for_members' && (
-                                                <p className="mt-1 text-[10px] font-bold text-amber-600">
-                                                    Locked until the patron&apos;s side registers {row.round.membersRemaining} more
-                                                </p>
+                                            {row.access.status !== 'open' && (
+                                                <p className="mt-1 text-[10px] font-bold text-zinc-500">{ACCESS_NOTE[row.access.status]}</p>
                                             )}
                                         </td>
                                         <td className="p-4 font-bold">{row.registered}</td>
@@ -148,11 +155,7 @@ export default function PatronLinksPage() {
                                                     disabled={row.availableSlots === 0}
                                                     onClick={() => copy(row)}
                                                     className="rounded-xl font-bold text-xs"
-                                                    title={row.availableSlots > 0
-                                                        ? linkUrl(row)
-                                                        : row.round.status === 'waiting_for_members'
-                                                            ? `You've used your half for this round. Reopens after the patron's side registers ${row.round.membersRemaining} more`
-                                                            : 'No slots: the patron needs to fund their patronage wallet'}
+                                                    title={row.availableSlots > 0 ? linkUrl(row) : ACCESS_NOTE[row.access.status]}
                                                 >
                                                     <Copy size={14} className="mr-2" /> Copy link
                                                 </Button>

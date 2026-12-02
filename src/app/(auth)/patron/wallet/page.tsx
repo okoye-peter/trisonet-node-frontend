@@ -17,6 +17,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useGetWalletsQuery } from '@/store/api/walletApi';
 import { useGetPatronAdminMemberQuery } from '@/store/api/patronApi';
+import { AdminAccessCard } from '@/components/dashboard/patron/AdminAccessCard';
 import LoadingScreen from '@/components/LoadingScreen';
 import { useState } from 'react';
 import { WithdrawFundsModal } from '@/components/dashboard/patron/WithdrawFundsModal';
@@ -221,7 +222,12 @@ export default function PatronWalletPage() {
                 )}
             </div>
 
-
+            {/* What the Trisonet admin may use from this patronage wallet (half of the first funding only) */}
+            {adminMemberResponse?.data?.adminMember && (
+                <motion.div variants={itemVariants}>
+                    <AdminAccessCard adminMember={adminMemberResponse.data.adminMember} />
+                </motion.div>
+            )}
 
             <WithdrawFundsModal
                 open={isWithdrawModalOpen}

@@ -423,6 +423,8 @@ export interface PatronGroup {
     planName?: string;
     isFunded?: boolean;
     minRequirement?: number;
+    /** the organization's first credit and how much of it the leader has credited out (admin may only use first-funding money) */
+    firstFunding?: { amount: number; distributed: number } | null;
     owner?: {
         id: string;
         name: string;
