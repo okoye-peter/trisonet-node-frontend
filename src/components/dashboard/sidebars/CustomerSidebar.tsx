@@ -21,7 +21,8 @@ import {
     Film,
     Newspaper,
     ShoppingBag,
-    Store
+    Store,
+    PiggyBank
 } from 'lucide-react';
 import { useAppSelector } from '@/store/hooks';
 import { useGetNotificationsQuery } from '@/store/api/notificationApi';
@@ -49,7 +50,13 @@ export function CustomerSidebar({ isOpen, onClose }: SidebarProps) {
             { label: 'Gkwth Business', href: '/wallets/gkwth', icon: Briefcase },
             
             { label: 'Upfront Sales', href: '/wallets/loans', icon: TrendingUp },
+            { label: 'Cooperative', href: '/cooperative', icon: PiggyBank },
         ].filter(sub => {
+            // Only adult customer accounts can use the cooperative (CoopService.ineligibilityReason),
+            // and for now only the accounts the backend allows (COOP_FEATURE_USERS).
+            if (sub.label === 'Cooperative' && (user?.isInfant || !user?.canUseCooperative)) {
+                return false;
+            }
             if (sub.label === 'GKWTH Auction' && !user?.canAccessAuction) {
                 return false;
             }
@@ -99,7 +106,7 @@ export function CustomerSidebar({ isOpen, onClose }: SidebarProps) {
             }
             return true;
         });
-    }, [user?.level, user?.canAccessAuction, user?.isInfant, activeAuctionCount]);
+    }, [user?.level, user?.canAccessAuction, user?.isInfant, user?.canUseCooperative, activeAuctionCount]);
 
     return (
         <BaseSidebar

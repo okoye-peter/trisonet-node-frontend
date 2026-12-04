@@ -104,7 +104,7 @@ export function CreditMemberModal({ open, onOpenChange, currentBalance }: Credit
                     <DialogHeader className="relative z-10">
                         <DialogTitle className="text-3xl font-black tracking-tighter">Credit Sub-Patron</DialogTitle>
                         <DialogDescription className="font-medium text-purple-100/70">
-                            Move money from the organization balance into a sub-patron&apos;s patronage wallet (or your own), so they can register customers.
+                            Move money from the organization balance into a sub-patron&apos;s patron wallet (or your own), so they can register customers.
                         </DialogDescription>
                     </DialogHeader>
                 </div>

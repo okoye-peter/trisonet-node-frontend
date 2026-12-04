@@ -115,6 +115,8 @@ export interface User {
     isDeactivated?: boolean;
     isPendingLevel2Migration?: boolean;
     canAccessAuction?: boolean;
+    /** Cooperative is limited to the accounts in the backend's COOP_FEATURE_USERS for now. */
+    canUseCooperative?: boolean;
     patronPlan?: {
         id: string;
         name: string;

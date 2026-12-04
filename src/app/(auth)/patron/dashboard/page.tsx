@@ -22,7 +22,7 @@ import { useGetPatronDashboardQuery, useGetPatronPlansQuery } from '@/store/api/
 import LoadingScreen from '@/components/LoadingScreen';
 import { useMemo, useState } from 'react';
 import { CreateOrganizationForm } from '@/components/dashboard/patron/CreateOrganizationForm';
-import { FundOrganizationModal } from '@/components/dashboard/patron/FundOrganizationModal';
+import { FundOrganizationModal, FundingRequiredCard } from '@/components/dashboard/patron/FundOrganizationModal';
 import { ROLES } from '@/types';
 import { useCurrencySymbol } from '@/hooks/useCurrencySymbol';
 
@@ -54,6 +54,7 @@ export default function PatronDashboardPage() {
     const currency = useCurrencySymbol();
     console.log('data',user )
     const [page, setPage] = useState(1);
+    const [isFundModalOpen, setIsFundModalOpen] = useState(true);
     
     const { data: dashboardData, isLoading, refetch } = useGetPatronDashboardQuery({ page });
     const patronData = dashboardData?.data;
@@ -91,7 +92,7 @@ export default function PatronDashboardPage() {
             {
                 key: 'organization',
                 label: 'Organization Balance',
-                description: "Your organization's main fund. It doesn't pay for registrations directly: credit it to your sub-patrons' patronage wallets so they can register customers.",
+                description: "Your organization's main fund. It doesn't pay for registrations directly: credit it to your sub-patrons' patron wallets so they can register customers.",
                 value: patronBalance,
                 prefix: currency,
                 icon: Wallet,
@@ -100,7 +101,7 @@ export default function PatronDashboardPage() {
                 gradient: 'from-emerald-600/10 to-emerald-600/5'
             },
             {
-                label: 'Patronage Wallet',
+                label: 'Patron Wallet',
                 description: 'Pays the activation fee for each customer registered through you. A balance of 0 means no registration slots yet.',
                 value: patronageWalletBalance,
                 prefix: '₦',
@@ -140,11 +141,17 @@ export default function PatronDashboardPage() {
         }
         
         return (
-            <FundOrganizationModal 
-                initialName={patronData.patronGroup.name || ''} 
-                initialPlan={patronData.patronGroup.planName || 'Bronze'} 
-                onSuccess={() => refetch()} 
-            />
+            <>
+                <FundingRequiredCard onOpen={() => setIsFundModalOpen(true)} />
+                {isFundModalOpen && (
+                    <FundOrganizationModal
+                        initialName={patronData.patronGroup.name || ''}
+                        initialPlan={patronData.patronGroup.planName || 'Bronze'}
+                        onSuccess={() => refetch()}
+                        onClose={() => setIsFundModalOpen(false)}
+                    />
+                )}
+            </>
         );
     }
 

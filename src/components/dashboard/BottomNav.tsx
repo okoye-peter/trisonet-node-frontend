@@ -17,6 +17,8 @@ export function BottomNav() {
     const { user } = useAppSelector((state) => state.auth);
     const pathname = usePathname();
 
+    const isPatron = user?.role === ROLES.PATRON;
+
     const navItems = [
         // Patrons have their own dashboard; /dashboard is the customer one (Asset Depot etc.).
         { icon: LayoutGrid, label: 'Dashboard', href: user?.role === ROLES.PATRON ? '/patron/dashboard' : '/dashboard' },

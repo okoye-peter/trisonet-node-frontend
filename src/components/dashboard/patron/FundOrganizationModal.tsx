@@ -11,16 +11,38 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { Building2, Shield, Loader2, CheckCircle2, Wallet, ArrowRight, Copy } from 'lucide-react';
+import { Building2, Shield, Loader2, CheckCircle2, Wallet, ArrowRight, Copy, X } from 'lucide-react';
 import { useCurrencySymbol } from '@/hooks/useCurrencySymbol';
 
 interface FundOrganizationModalProps {
     initialName: string;
     initialPlan: string;
     onSuccess: () => void;
+    onClose?: () => void;
 }
 
-export function FundOrganizationModal({ initialName, initialPlan, onSuccess }: FundOrganizationModalProps) {
+/** Shown behind / after dismissing the funding modal so the patron can reopen it. */
+export function FundingRequiredCard({ onOpen }: { onOpen: () => void }) {
+    return (
+        <Card className="mx-2 p-6 rounded-[2rem] border-rose-100 bg-rose-50/60 shadow-sm flex flex-col sm:flex-row sm:items-center gap-4">
+            <div className="flex items-center justify-center w-12 h-12 rounded-2xl bg-rose-100 text-rose-500 shrink-0">
+                <Shield size={22} />
+            </div>
+            <div className="flex-1 min-w-0">
+                <p className="text-sm font-black text-zinc-900">Organization funding required</p>
+                <p className="text-xs font-semibold text-zinc-500">Complete your organization funding to unlock all patron features.</p>
+            </div>
+            <Button
+                onClick={onOpen}
+                className="h-12 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs uppercase tracking-widest"
+            >
+                Complete funding
+            </Button>
+        </Card>
+    );
+}
+
+export function FundOrganizationModal({ initialName, initialPlan, onSuccess, onClose }: FundOrganizationModalProps) {
     const currency = useCurrencySymbol();
     const [name, setName] = useState(initialName || '');
     const [planId, setPlanId] = useState(initialPlan || 'Bronze');
@@ -96,14 +118,27 @@ export function FundOrganizationModal({ initialName, initialPlan, onSuccess }: F
     };
 
     return (
-        <div className="fixed inset-0 z-[60] flex overflow-y-auto overscroll-contain p-4 backdrop-blur-md bg-zinc-900/60">
+        <div
+            className="fixed inset-0 z-[60] flex overflow-y-auto overscroll-contain p-4 backdrop-blur-md bg-zinc-900/60"
+            onClick={(e) => { if (onClose && e.target === e.currentTarget) onClose(); }}
+        >
             <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 className="w-full max-w-lg m-auto"
             >
-                <Card className="p-8 rounded-[2rem] border-zinc-100 shadow-2xl bg-white overflow-hidden relative">
+                <Card className="p-6 sm:p-8 rounded-[2rem] border-zinc-100 shadow-2xl bg-white overflow-hidden relative">
                     <div className="absolute top-0 inset-x-0 h-2 bg-gradient-to-r from-orange-400 to-rose-400" />
+                    {onClose && (
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            aria-label="Close"
+                            className="absolute top-5 right-5 z-10 flex items-center justify-center w-10 h-10 rounded-full bg-zinc-100 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 transition-colors"
+                        >
+                            <X size={18} />
+                        </button>
+                    )}
                     
                     <div className="text-center mb-8 pt-4">
                         <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-rose-50 text-rose-500 mb-4">

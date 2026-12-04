@@ -8,10 +8,10 @@ type AdminMember = NonNullable<PatronAdminMemberInfo['adminMember']>;
 
 const STATUS_NOTE: Record<AdminMember['status'], string | null> = {
     open: null,
-    not_funded: 'No first funding in your patronage wallet yet, so the admin has nothing to use.',
+    not_funded: 'No first funding in your patron wallet yet, so the admin has nothing to use.',
     quota_used: 'Ended: the admin has used its half of your first funding.',
     first_funding_used: 'Ended: your first funding has been used up. The admin will not use any money you fund from now on.',
-    needs_funding: "Your patronage wallet can't pay for a registration right now.",
+    needs_funding: "Your patron wallet can't pay for a registration right now.",
 };
 
 /**
@@ -36,7 +36,7 @@ export function AdminAccessCard({ adminMember }: { adminMember: AdminMember }) {
                             <span className="ml-2 text-[10px] font-bold uppercase tracking-widest text-indigo-600 bg-white px-2 py-0.5 rounded-md">Managed by Trisonet</span>
                         </p>
                         <p className="mt-1 text-xs leading-relaxed text-zinc-600">
-                            The admin can register customers on your behalf, each paid from your patronage wallet ({formatNaira(adminMember.activationFee)}).
+                            The admin can register customers on your behalf, each paid from your patron wallet ({formatNaira(adminMember.activationFee)}).
                             It can only use <strong>half of your first funding</strong>, and stops for good once that first funding is used up:
                             money you fund later is never used by the admin.
                         </p>

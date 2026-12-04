@@ -58,6 +58,8 @@ import BuyPimModal from '@/components/dashboard/modals/BuyPimModal';
 import StateMigrationModal from '@/components/dashboard/modals/StateMigrationModal';
 import SelectStateModal from '@/components/dashboard/modals/SelectStateModal';
 import NextOfKinModal from '@/components/dashboard/modals/NextOfKinModal';
+import GuarantorRequestModal from '@/components/dashboard/modals/GuarantorRequestModal';
+import { useGetCoopGuarantorRequestsQuery } from '@/store/api/coopApi';
 import { useGetUserQuery } from '@/store/api/userApi';
 import { useGetNotificationsQuery } from '@/store/api/notificationApi';
 import Link from 'next/link';
@@ -212,6 +214,7 @@ export default function DashboardPage() {
     const [isMigrationModalOpen, setIsMigrationModalOpen] = useState(false);
     const [isSelectStateOpen, setIsSelectStateOpen] = useState(false);
     const [isNextOfKinOpen, setIsNextOfKinOpen] = useState(false);
+    const [isGuarantorRequestOpen, setIsGuarantorRequestOpen] = useState(false);
     const [walletHistoryPage, setWalletHistoryPage] = useState(1);
 
     const { refetch: refetchUser } = useGetUserQuery();
@@ -287,6 +290,18 @@ export default function DashboardPage() {
         videoFlags.nextOfKinSeen = true;
         setIsNextOfKinOpen(true);
     }, [needsNextOfKin]);
+
+    // Once per login (and per page load), anyone asked to be a cooperative guarantor is told about it.
+    // Waits for the next of kin and select-state popups so they don't stack. Reset on logout like the flags above.
+    const { data: guarantorRequestsResponse } = useGetCoopGuarantorRequestsQuery(undefined, {
+        skip: !user || user.role !== ROLES.CUSTOMER || !!user.isInfant || !user.canUseCooperative,
+    });
+    const guarantorRequests = guarantorRequestsResponse?.data ?? [];
+    useEffect(() => {
+        if (guarantorRequests.length === 0 || videoFlags.guarantorRequestsSeen || isNextOfKinOpen || isSelectStateOpen) return;
+        videoFlags.guarantorRequestsSeen = true;
+        setIsGuarantorRequestOpen(true);
+    }, [guarantorRequests.length, isNextOfKinOpen, isSelectStateOpen]);
 
     const { data: wardStatsResponse } = useQuery<{ data: WardStats }>({
         queryKey: ['wardStats'],
@@ -924,6 +939,11 @@ export default function DashboardPage() {
                 isOpen={isSelectStateOpen}
                 onClose={() => setIsSelectStateOpen(false)}
                 country={user?.country}
+            />
+            <GuarantorRequestModal
+                isOpen={isGuarantorRequestOpen}
+                onClose={() => setIsGuarantorRequestOpen(false)}
+                requests={guarantorRequests}
             />
 
         </motion.div>

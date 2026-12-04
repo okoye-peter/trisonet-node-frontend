@@ -186,7 +186,7 @@ export function WithdrawFundsModal({ open, onOpenChange, wallets }: WithdrawFund
                                                 items={wallets
                                                     .filter(w => w.type !== 'patronage')
                                                     .map(w => ({
-                                                        label: `${w.type === 'direct' ? 'Wallet' : w.type === 'indirect' ? 'Gkwth Wallet' : 'Patronage Wallet'} (${w.type === 'direct' || w.type === 'patronage' ? currency : ''} ${w.amount.toLocaleString()}${w.type === 'indirect' ? ' gkwth' : ''})`,
+                                                        label: `${w.type === 'direct' ? 'Wallet' : w.type === 'indirect' ? 'Gkwth Wallet' : 'Patron Wallet'} (${w.type === 'direct' || w.type === 'patronage' ? currency : ''} ${w.amount.toLocaleString()}${w.type === 'indirect' ? ' gkwth' : ''})`,
                                                         value: w.id?.toString() || ""
                                                     }))
                                                 }

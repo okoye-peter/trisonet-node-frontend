@@ -160,7 +160,7 @@ export function PagaFundingModal({ open, onOpenChange }: PagaFundingModalProps) 
                                         />
                                     </div>
                                     <p className="text-[10px] text-zinc-400 font-bold">
-                                        Funds will be credited to your patronage wallet upon confirmation.
+                                        Funds will be credited to your patron wallet upon confirmation.
                                     </p>
                                 </div>
 
@@ -294,7 +294,7 @@ export function PagaFundingModal({ open, onOpenChange }: PagaFundingModalProps) 
                                 <div className="space-y-2">
                                     <h4 className="font-black text-zinc-900 text-3xl tracking-tighter">Payment Successful</h4>
                                     <p className="text-sm text-zinc-500 font-medium px-8">
-                                        Your patronage wallet has been credited successfully. You can now proceed with your activities.
+                                        Your patron wallet has been credited successfully. You can now proceed with your activities.
                                     </p>
                                 </div>
                                 <Button 

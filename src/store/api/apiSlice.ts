@@ -47,7 +47,7 @@ const baseQueryWithReauth: BaseQueryFn<
 export const apiSlice = createApi({
     baseQuery: baseQueryWithReauth,
     reducerPath: 'api',
-    tagTypes: ['User', 'Withdrawal', 'Wallet', 'Loan', 'Notification', 'Ward', 'Chat', 'Post', 'AdminNotice', 'Auction', 'ShopProduct', 'ShopCategory', 'ShopOrder', 'ProductReview', 'ReviewableItem', 'StoreGuestUpgrade', 'SellerStore', 'SellerProduct', 'SellerOrder', 'LinkedAccount'],
+    tagTypes: ['User', 'Withdrawal', 'Wallet', 'Loan', 'Notification', 'Ward', 'Chat', 'Post', 'AdminNotice', 'Auction', 'ShopProduct', 'ShopCategory', 'ShopOrder', 'ProductReview', 'ReviewableItem', 'StoreGuestUpgrade', 'SellerStore', 'SellerProduct', 'SellerOrder', 'LinkedAccount', 'Coop'],
     endpoints: () => ({}),
 });
 

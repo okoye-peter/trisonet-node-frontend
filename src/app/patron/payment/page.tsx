@@ -154,7 +154,7 @@ export default function PatronPaymentPage() {
                     <h1 className="text-2xl font-black text-[#040021] tracking-tight">Waiting for your organization</h1>
                     <p className="mt-3 text-sm font-medium leading-relaxed text-zinc-500">
                         You&apos;re a sub-patron in an organization, so you don&apos;t make a payment yourself. Your account unlocks once your
-                        organization leader funds the organization balance. Your leader then credits your patronage wallet from it.
+                        organization leader funds the organization balance. Your leader then credits your patron wallet from it.
                     </p>
                     <button
                         onClick={handleLogout}
@@ -184,7 +184,7 @@ export default function PatronPaymentPage() {
                     <h1 className="text-2xl font-black text-[#040021] tracking-tight">Activate Your Account</h1>
                     <p className="mt-1 text-sm font-medium text-zinc-500">
                         {user.isGroupPatron
-                            ? "Fund your organization to unlock the patron dashboard. This deposit goes into your organization balance, which you then credit to your sub-patrons' patronage wallets."
+                            ? "Fund your organization to unlock the patron dashboard. This deposit goes into your organization balance, which you then credit to your sub-patrons' patron wallets."
                             : 'Complete your initial deposit to unlock the patron dashboard.'}
                     </p>
                 </div>

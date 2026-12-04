@@ -72,7 +72,7 @@ export default function PatronLinksPage() {
                 <h1 className="text-4xl lg:text-5xl font-black tracking-tighter text-zinc-900">Patron Links</h1>
                 <p className="text-zinc-400 font-medium text-sm max-w-2xl">
                     Share a patron&apos;s link to register customers under them. Each registration is paid from that
-                    patron&apos;s patronage wallet ({formatNaira(report.activationFee)} per customer) and earns you the member commission.
+                    patron&apos;s patron wallet ({formatNaira(report.activationFee)} per customer) and earns you the member commission.
                     Organization leaders and sub-patrons each have their own link and wallet; the organization balance is never used.
                     You can only use a patron&apos;s first funding: half of the registrations it pays for. Once the first funding is
                     used up (by you or the patron), the link stops for good; money they fund later is never available to you.
@@ -108,7 +108,7 @@ export default function PatronLinksPage() {
                             <thead className="text-[10px] uppercase tracking-widest text-zinc-400 text-left">
                                 <tr>
                                     <th className="p-4">Patron / Organization</th>
-                                    <th className="p-4">Patronage balance</th>
+                                    <th className="p-4">Patron wallet balance</th>
                                     <th className="p-4">Available slots</th>
                                     <th className="p-4">Registered</th>
                                     <th className="p-4">Earned</th>

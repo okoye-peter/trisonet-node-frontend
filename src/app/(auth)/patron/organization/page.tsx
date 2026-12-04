@@ -38,7 +38,7 @@ import { AddMemberModal } from '@/components/dashboard/patron/AddMemberModal';
 const MAX_PATRONS = 10;
 import { CreditMemberModal } from '@/components/dashboard/patron/CreditMemberModal';
 import { CreateOrganizationForm } from '@/components/dashboard/patron/CreateOrganizationForm';
-import { FundOrganizationModal } from '@/components/dashboard/patron/FundOrganizationModal';
+import { FundOrganizationModal, FundingRequiredCard } from '@/components/dashboard/patron/FundOrganizationModal';
 import { useCurrencySymbol } from '@/hooks/useCurrencySymbol';
 
 
@@ -119,6 +119,7 @@ export default function PatronOrganizationPage() {
     const [isCreditModalOpen, setIsCreditModalOpen] = useState(false);
     const [isTopUpModalOpen, setIsTopUpModalOpen] = useState(false);
     const user = useAppSelector((state) => state.auth.user);
+    const [isFundModalOpen, setIsFundModalOpen] = useState(true);
 
     const { data: dashboardData, isLoading, isFetching, isError, refetch } = useGetPatronDashboardQuery({ page: 1, txPage });
 
@@ -186,11 +187,13 @@ export default function PatronOrganizationPage() {
             animate="show"
             className="space-y-10"
         >
-            {isUnfunded && (
+            {isUnfunded && <FundingRequiredCard onOpen={() => setIsFundModalOpen(true)} />}
+            {isUnfunded && isFundModalOpen && (
                 <FundOrganizationModal
                     initialName={patronGroup.name || ''}
                     initialPlan={patronGroup.planName || 'Bronze'}
                     onSuccess={refetch}
+                    onClose={() => setIsFundModalOpen(false)}
                 />
             )}
 
@@ -247,7 +250,7 @@ export default function PatronOrganizationPage() {
                                     <p className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-600">First funding &amp; admin access</p>
                                     <p className="mt-1 text-xs leading-relaxed text-zinc-500 max-w-2xl">
                                         The Trisonet admin can only use your organization&apos;s first funding: half of the registrations it pays for,
-                                        through the patronage wallet of each patron you credit it to (yours included). Once it has all been credited out
+                                        through the patron wallet of each patron you credit it to (yours included). Once it has all been credited out
                                         and used, the admin&apos;s access ends. Money you top up later is never used by the admin.
                                     </p>
                                 </div>

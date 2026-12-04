@@ -99,7 +99,7 @@ export function TopUpOrganizationModal({ open, onOpenChange, currentBalance, onS
                     <DialogHeader className="relative z-10">
                         <DialogTitle className="text-3xl font-black tracking-tighter">Top Up Organization</DialogTitle>
                         <DialogDescription className="font-medium text-emerald-50/80">
-                            Add money to your organization balance by bank transfer. You can then credit it to your sub-patrons&apos; patronage wallets so they can register customers.
+                            Add money to your organization balance by bank transfer. You can then credit it to your sub-patrons&apos; patron wallets so they can register customers.
                         </DialogDescription>
                     </DialogHeader>
                 </div>

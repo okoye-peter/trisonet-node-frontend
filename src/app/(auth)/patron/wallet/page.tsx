@@ -167,7 +167,7 @@ export default function PatronWalletPage() {
                                         {isTopLevel ? "Not Withdrawable" : "Organization Leader's Wallet"}
                                     </span>
                                 </div>
-                                <h3 className="text-2xl font-black text-white tracking-tight">Patronage Wallet</h3>
+                                <h3 className="text-2xl font-black text-white tracking-tight">Patron Wallet</h3>
                                 <p className="text-xs font-bold text-white/40 uppercase tracking-widest mt-1">Pays for customer registrations</p>
                             </div>
                             <div className="h-14 w-14 rounded-2xl bg-white/5 flex items-center justify-center text-white/40">
@@ -188,7 +188,7 @@ export default function PatronWalletPage() {
                                     <Info size={16} className="text-indigo-400 shrink-0 mt-0.5" />
                                     <p className="text-xs font-medium text-white/60 leading-relaxed">
                                         {isParentPatronage
-                                            ? "This is your organization leader's patronage wallet. The activation fee for each customer registered in your organization is paid from it."
+                                            ? "This is your organization leader's patron wallet. The activation fee for each customer registered in your organization is paid from it."
                                             : isGroupPatron
                                                 ? user?.isOrganizationLeader
                                                     ? "Each customer registered through you has their activation fee paid from this wallet. As an organization leader you don't fund it directly: top up the organization balance, then credit this wallet (yours or a sub-patron's) from the Organization page. This money can't be withdrawn to your bank."
