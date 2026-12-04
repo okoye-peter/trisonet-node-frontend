@@ -348,6 +348,7 @@ interface AirtimeFormProps {
 }
 
 function AirtimeForm({ wallets, onBuy, loading }: AirtimeFormProps) {
+    const currency = useCurrencySymbol();
     const { register, handleSubmit, setValue, watch, reset, formState: { errors } } = useForm({
         resolver: zodResolver(airtimeSchema),
         defaultValues: { network: '', phoneNo: '', amount: '', wallet: '', pin: '' }
@@ -481,6 +482,7 @@ interface DataFormProps {
 }
 
 function DataForm({ dataBundles, wallets, onBuy, loading }: DataFormProps) {
+    const currency = useCurrencySymbol();
 
     console.log('DataForm', dataBundles)
 
@@ -640,6 +642,7 @@ interface CableFormProps {
 }
 
 function CableForm({ providers, packages, wallets, onSub, loading }: CableFormProps) {
+    const currency = useCurrencySymbol();
     const { register, handleSubmit, setValue, watch, reset, formState: { errors } } = useForm({
         resolver: zodResolver(cableSchema),
         defaultValues: { provider: '', package: '', decoderNo: '', wallet: '', pin: '' }
