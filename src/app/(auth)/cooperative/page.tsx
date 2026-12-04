@@ -201,7 +201,7 @@ function MembershipFormCard({ membership, onDone }: { membership: CoopMembership
                         onChange={setReferrerPim}
                         onResult={setReferrerOk}
                     />
-                    <p className="text-xs text-zinc-500">Enter their PIM ID. They must be a cooperative member, and they get a reward from your membership fee.</p>
+                    <p className="text-xs text-zinc-500">Enter the PIM ID of the cooperative partner that introduced you.</p>
                 </div>
             </div>
             <Button type="submit" disabled={isLoading} className="h-14 px-8 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white font-black uppercase tracking-widest text-xs w-full sm:w-auto">
