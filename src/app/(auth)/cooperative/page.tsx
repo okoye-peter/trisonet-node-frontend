@@ -341,8 +341,7 @@ function PlanCard({ plan, onJoin }: { plan: CoopPlan; onJoin?: (plan: CoopPlan) 
             </div>
             <p className="text-xs text-zinc-500 leading-relaxed">
                 If you save {naira(20000)}, you could be eligible for a loan of up to {naira(timesSavings(20000, plan.loanMultiplier))}.
-                Join for free and add money whenever you like until the saving period ends. Then you can request a loan or have your savings sent to your bank account.
-                If you take a loan, your savings become the interest on the loan, so you repay exactly what you borrowed.
+                Add money whenever you like until the saving period ends. Then you can request a loan or have your savings sent to your bank account.
                 {plan.lateFeePercent > 0 && ` A late fee of ${plan.lateFeePercent}% of the unpaid balance applies if you pass the due date.`}
             </p>
             {onJoin && (
@@ -435,10 +434,11 @@ function JoinPlanForm({ plan, onSettled }: { plan: CoopPlan; onSettled: () => vo
                 preview={(n) => <>If you save {naira(n)}, you could be eligible for a loan of up to <span className="font-black text-emerald-600">{naira(timesSavings(n, plan.loanMultiplier))}</span> when the saving period ends.</>}
             />
             <ul className="space-y-2 text-sm text-zinc-600">
+                <li>• Once you join, you stay on this plan until the {plan.lockDurationDays}-day saving period ends. You can&apos;t leave it or switch plans before then.</li>
                 <li>• Add money as often as you like during the {plan.lockDurationDays} days. Adding money doesn&apos;t change the end date.</li>
                 <li>• You pay in by bank transfer or card. Your wallet balance can&apos;t be used.</li>
                 <li>• You can&apos;t take the money out before the {plan.lockDurationDays} days are up. After that it goes straight to your bank account.</li>
-                <li>• If you take the loan, your savings become its interest and you repay exactly what you borrowed within {plan.repaymentDurationDays} days.</li>
+                <li>• If you take a loan, you repay it within {plan.repaymentDurationDays} days.</li>
                 <li>• While you owe a loan, withdrawals and transfers from your wallet and GKWTH are paused.</li>
             </ul>
             {hasAmount ? (
@@ -562,7 +562,7 @@ function DepositHistory({ deposits }: { deposits: CoopDeposit[] }) {
     );
 }
 
-/** Takes the member off a plan they have nothing saved on, so they can pick another. */
+/** Drops a leftover plan from the old flow that never got its first deposit. Joined plans can't be left. */
 function LeavePlanButton({ lock, label = 'Leave this plan' }: { lock: CoopLock; label?: string }) {
     const [leave, { isLoading }] = useLeaveCoopPlanMutation();
     const [confirming, setConfirming] = useState(false);
@@ -584,7 +584,7 @@ function LeavePlanButton({ lock, label = 'Leave this plan' }: { lock: CoopLock; 
                     <AlertDialogHeader>
                         <AlertDialogTitle>Leave {lock.planName}?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            You haven&apos;t saved anything on it, so nothing is lost. You can join any plan again straight away.
+                            This plan never started, so nothing is lost. You can join any plan again straight away.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
@@ -632,7 +632,7 @@ function SavingCard({ lock, deposits, onDone }: { lock: CoopLock; deposits: Coop
                 <div>
                     <p className="font-black text-zinc-900">{nothingSaved ? 'Start saving' : 'Add to your savings'}</p>
                     <p className="text-sm text-zinc-500">
-                        Add any amount, any time, until the saving period ends. The end date stays the same.
+                        Add more money to your cooperative savings any time before the saving period ends, so you can be eligible for a higher loan.
                     </p>
                 </div>
                 {toppingUp ? (
@@ -643,7 +643,6 @@ function SavingCard({ lock, deposits, onDone }: { lock: CoopLock; deposits: Coop
                     </Button>
                 )}
             </div>
-            {nothingSaved && !toppingUp && <LeavePlanButton lock={lock} />}
         </SectionCard>
     );
 }
@@ -670,9 +669,8 @@ function RequestLoanDialog({ lock, rules, overview, open, onClose }: { lock: Coo
                 <DialogHeader>
                     <DialogTitle className="text-xl font-black">Request a {naira(lock.loanAmount)} loan</DialogTitle>
                     <DialogDescription>
-                        If it&apos;s approved, the money is sent straight to your {overview.bankName} account ending {overview.accountNumberLast4}, and
-                        your {naira(lock.lockAmount)} savings become the loan&apos;s interest and can no longer be withdrawn.
-                        You repay exactly {naira(lock.loanAmount)} within {lock.repaymentDurationDays} days
+                        If it&apos;s approved, the money is sent straight to your {overview.bankName} account ending {overview.accountNumberLast4}.
+                        You repay {naira(lock.loanAmount)} within {lock.repaymentDurationDays} days
                         {lock.lateFeePercent > 0 ? `, or a ${lock.lateFeePercent}% late fee is added to what's left` : ''}.
                         Until you&apos;ve repaid, withdrawals and transfers from your wallet and GKWTH are paused.
                     </DialogDescription>
@@ -1069,8 +1067,8 @@ function CooperativeContent() {
             <div>
                 <h1 className="text-4xl font-black tracking-tighter text-zinc-900">Cooperative</h1>
                 <p className="text-zinc-500 font-medium max-w-2xl">
-                    Join a plan for free, save any amount whenever you like during its saving period, and get a loan worth a multiple of your savings when it ends.
-                    Your savings become the interest, so you only pay back what you borrowed.
+                    Save any amount during your plan&apos;s saving period. When it ends, you could be eligible for a loan of up to a multiple of
+                    what you saved, based on the plan you choose.
                 </p>
             </div>
 
