@@ -58,7 +58,6 @@ const inputClass = 'h-14 px-6 rounded-[1.2rem] bg-zinc-50 border-zinc-100 font-b
 const labelClass = 'text-xs font-black uppercase tracking-widest text-zinc-400';
 const PENDING_REF_KEY = 'coop_pending_payment_ref';
 const MIN_SAVINGS = 100; // matches savingsAmount in coop.validation.ts
-const timesSavings = (amount: number, multiplier: number) => Math.round(amount * multiplier * 100) / 100;
 
 /**
  * Polls a cooperative payment until it is settled. The backend checks with Paga on every poll,
@@ -324,6 +323,9 @@ function MembershipFeeCard({ membership, fee, refetch }: { membership: CoopMembe
     );
 }
 
+/** The most a member could borrow on these savings; eligibility is still decided when they request the loan. */
+const timesSavings = (amount: number, multiplier: number) => Math.round(amount * multiplier * 100) / 100;
+
 function PlanCard({ plan, onJoin }: { plan: CoopPlan; onJoin?: (plan: CoopPlan) => void }) {
     return (
         <div className="rounded-[1.5rem] border border-zinc-100 bg-zinc-50/60 p-6 space-y-4">
@@ -333,13 +335,14 @@ function PlanCard({ plan, onJoin }: { plan: CoopPlan; onJoin?: (plan: CoopPlan) 
             </div>
             <div className="grid grid-cols-2 gap-4">
                 <div className="flex gap-2"><PiggyBank size={16} className="mt-1 text-indigo-500" /><div><p className={labelClass}>You save</p><p className="font-black text-zinc-900">Any amount</p></div></div>
-                <div className="flex gap-2"><HandCoins size={16} className="mt-1 text-emerald-500" /><div><p className={labelClass}>You can borrow</p><p className="font-black text-zinc-900">{plan.loanMultiplier}× your savings</p></div></div>
+                <div className="flex gap-2"><HandCoins size={16} className="mt-1 text-emerald-500" /><div><p className={labelClass}>Loan eligibility</p><p className="font-black text-zinc-900">Up to {plan.loanMultiplier}× your savings</p></div></div>
                 <div className="flex gap-2"><Clock size={16} className="mt-1 text-zinc-400" /><div><p className={labelClass}>Saving period</p><p className="font-bold text-zinc-900">{plan.lockDurationDays} days</p></div></div>
                 <div className="flex gap-2"><CalendarClock size={16} className="mt-1 text-zinc-400" /><div><p className={labelClass}>Repay within</p><p className="font-bold text-zinc-900">{plan.repaymentDurationDays} days</p></div></div>
             </div>
             <p className="text-xs text-zinc-500 leading-relaxed">
-                Save {naira(20000)} and you can borrow {naira(timesSavings(20000, plan.loanMultiplier))}. Join for free and add money whenever you like until the saving period ends.
-                Your savings become the interest on the loan, so you repay exactly what you borrowed.
+                If you save {naira(20000)}, you could be eligible for a loan of up to {naira(timesSavings(20000, plan.loanMultiplier))}.
+                Join for free and add money whenever you like until the saving period ends. Then you can request a loan or have your savings sent to your bank account.
+                If you take a loan, your savings become the interest on the loan, so you repay exactly what you borrowed.
                 {plan.lateFeePercent > 0 && ` A late fee of ${plan.lateFeePercent}% of the unpaid balance applies if you pass the due date.`}
             </p>
             {onJoin && (
@@ -361,8 +364,7 @@ function JoinPlanDialog({ plan, onClose, onSettled }: { plan: CoopPlan | null; o
                         <DialogHeader>
                             <DialogTitle className="text-xl font-black">Join {plan.name}</DialogTitle>
                             <DialogDescription>
-                                Your {plan.lockDurationDays}-day saving period starts today. Add money now or any time later. When the period ends you can borrow{' '}
-                                {plan.loanMultiplier} times your total savings, or have your savings sent to your bank account.
+                                Your {plan.lockDurationDays}-day saving period starts today. Add money now or any time later. When the period ends you can request a loan or have your savings sent to your bank account.
                             </DialogDescription>
                         </DialogHeader>
                         <JoinPlanForm key={plan.id} plan={plan} onSettled={() => { onClose(); onSettled(); }} />
@@ -430,7 +432,7 @@ function JoinPlanForm({ plan, onSettled }: { plan: CoopPlan; onSettled: () => vo
         <>
             <SavingsAmountField
                 id="coop-join-amount" label="Save now (optional)" value={amount} onChange={setAmount} disabled={started} optional
-                preview={(n) => <>You could borrow <span className="font-black text-emerald-600">{naira(timesSavings(n, plan.loanMultiplier))}</span> when the saving period ends.</>}
+                preview={(n) => <>If you save {naira(n)}, you could be eligible for a loan of up to <span className="font-black text-emerald-600">{naira(timesSavings(n, plan.loanMultiplier))}</span> when the saving period ends.</>}
             />
             <ul className="space-y-2 text-sm text-zinc-600">
                 <li>• Add money as often as you like during the {plan.lockDurationDays} days. Adding money doesn&apos;t change the end date.</li>
@@ -471,7 +473,7 @@ function TopUpForm({ lock, onSettled }: { lock: CoopLock; onSettled: () => void 
                 id="coop-topup-amount" label="Amount to save" value={amount} onChange={setAmount} disabled={started}
                 preview={(n) => (
                     <>
-                        Your savings become {naira(lock.lockAmount + n)} and your loan{' '}
+                        Your savings become {naira(lock.lockAmount + n)}, and you could be eligible for a loan of up to{' '}
                         <span className="font-black text-emerald-600">{naira(timesSavings(lock.lockAmount + n, lock.loanMultiplier))}</span>.
                     </>
                 )}
@@ -517,11 +519,12 @@ function Countdown({ until, onDone }: { until: string; onDone: () => void }) {
     );
 }
 
-function PlanTerms({ lock }: { lock: CoopLock }) {
+/** hideLoan: while saving, the member isn't shown what they could borrow. */
+function PlanTerms({ lock, hideLoan = false }: { lock: CoopLock; hideLoan?: boolean }) {
     return (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div className={`grid grid-cols-2 gap-4 ${hideLoan ? 'sm:grid-cols-3' : 'sm:grid-cols-4'}`}>
             <div><p className={labelClass}>Total saved</p><p className="font-black text-zinc-900">{naira(lock.lockAmount)}</p></div>
-            <div><p className={labelClass}>Loan ({lock.loanMultiplier}×)</p><p className="font-black text-zinc-900">{naira(lock.loanAmount)}</p></div>
+            {!hideLoan && <div><p className={labelClass}>Loan ({lock.loanMultiplier}×)</p><p className="font-black text-zinc-900">{naira(lock.loanAmount)}</p></div>}
             <div><p className={labelClass}>Saving period</p><p className="font-bold text-zinc-900">{lock.lockDurationDays} days</p></div>
             <div><p className={labelClass}>Repay within</p><p className="font-bold text-zinc-900">{lock.repaymentDurationDays} days</p></div>
         </div>
@@ -615,13 +618,13 @@ function SavingCard({ lock, deposits, onDone }: { lock: CoopLock; deposits: Coop
     const nothingSaved = lock.lockAmount <= 0 && !deposits.some((d) => d.status === 'pending');
     return (
         <SectionCard icon={<PiggyBank size={20} />} iconClass="bg-indigo-50 text-indigo-600" title={`${lock.planName}: saving`}>
-            <PlanTerms lock={lock} />
+            <PlanTerms lock={lock} hideLoan />
             <div className="rounded-2xl bg-indigo-50/60 p-6 space-y-3">
                 <p className={labelClass}>Saving period ends in</p>
                 {lock.maturesAt && <Countdown until={lock.maturesAt} onDone={onDone} />}
                 {lock.maturesAt && (
                     <p className="text-xs text-zinc-500">
-                        On {formatDateTime(lock.maturesAt)} you can request your loan ({lock.loanMultiplier}× what you&apos;ve saved) or have your savings sent to your bank account.
+                        On {formatDateTime(lock.maturesAt)} you can request a loan or have your savings sent to your bank account.
                     </p>
                 )}
             </div>
@@ -629,7 +632,7 @@ function SavingCard({ lock, deposits, onDone }: { lock: CoopLock; deposits: Coop
                 <div>
                     <p className="font-black text-zinc-900">{nothingSaved ? 'Start saving' : 'Add to your savings'}</p>
                     <p className="text-sm text-zinc-500">
-                        Add any amount, any time, until the saving period ends. You can borrow {lock.loanMultiplier} times your total savings, and the end date stays the same.
+                        Add any amount, any time, until the saving period ends. The end date stays the same.
                     </p>
                 </div>
                 {toppingUp ? (
