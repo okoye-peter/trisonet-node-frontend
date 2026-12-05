@@ -5,6 +5,9 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Play, Sparkles, Volume2, VolumeX, Loader2 } from 'lucide-react';
 
+/** How long the video may take to start, or sit stalled mid-play, before we skip it. */
+const LOAD_TIMEOUT_MS = 10_000;
+
 interface WelcomeVideoProps {
     onEnded: () => void;
 }
@@ -16,6 +19,19 @@ export default function WelcomeVideo({ onEnded }: WelcomeVideoProps) {
     const [isReady, setIsReady] = useState(false);
     const [isMuted, setIsMuted] = useState(false); // Changed to false as requested by user
     const [mounted, setMounted] = useState(false);
+    const finishedRef = useRef(false);
+    const stallTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    // Safe to call more than once (timeouts, errors and the Skip button can all race).
+    const handleVideoEnd = () => {
+        if (finishedRef.current) return;
+        finishedRef.current = true;
+        if (stallTimer.current) clearTimeout(stallTimer.current);
+        videoRef.current?.pause();
+        setIsVisible(false);
+        setTimeout(onEnded, 500); // Wait for exit animation
+    };
+
 
     // Step 1: After mount (client-only), render the portal
     useEffect(() => {
@@ -30,17 +46,41 @@ export default function WelcomeVideo({ onEnded }: WelcomeVideoProps) {
         if (!videoRef.current) return;
 
         videoRef.current.muted = false;
-        videoRef.current.play().then(() => {
-            console.log('Welcome video playing (unmuted)');
-        }).catch(error => {
-            console.error('Video play failed (blocked by browser):', error);
-            setIsBlocked(true);
+        videoRef.current.play().catch(error => {
+            // NotAllowedError = autoplay with sound blocked: ask for a tap. Anything else: don't keep them waiting.
+            if ((error as DOMException)?.name === 'NotAllowedError') setIsBlocked(true);
+            else handleVideoEnd();
         });
-    }, [mounted]);
+    }, [mounted]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Never leave anyone on the loading screen: a slow network or a missing file skips the video.
+    useEffect(() => {
+        if (!mounted || isReady || isBlocked) return;
+        const timer = setTimeout(() => handleVideoEnd(), LOAD_TIMEOUT_MS);
+        return () => clearTimeout(timer);
+    }, [mounted, isReady, isBlocked]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    useEffect(() => () => { if (stallTimer.current) clearTimeout(stallTimer.current); }, []);
+
+    // Buffering mid-play: give it a while, then skip, but only if the video really hasn't moved
+    // ('stalled' can also fire while it plays fine from what it already downloaded).
+    const handleStall = () => {
+        if (stallTimer.current) clearTimeout(stallTimer.current);
+        const at = videoRef.current?.currentTime ?? 0;
+        stallTimer.current = setTimeout(() => {
+            const video = videoRef.current;
+            if (!video || video.currentTime === at) handleVideoEnd();
+        }, LOAD_TIMEOUT_MS);
+    };
+    const handlePlaying = () => {
+        if (stallTimer.current) clearTimeout(stallTimer.current);
+        stallTimer.current = null;
+        setIsReady(true);
+    };
 
     const handleStartVideo = () => {
         if (videoRef.current) {
-            videoRef.current.play();
+            videoRef.current.play().catch(() => handleVideoEnd());
             setIsBlocked(false);
             setIsMuted(false);
             videoRef.current.muted = false;
@@ -53,11 +93,6 @@ export default function WelcomeVideo({ onEnded }: WelcomeVideoProps) {
             videoRef.current.muted = nextMuted;
             setIsMuted(nextMuted);
         }
-    };
-
-    const handleVideoEnd = () => {
-        setIsVisible(false);
-        setTimeout(onEnded, 500); // Wait for exit animation
     };
 
     if (!mounted) return null;
@@ -110,7 +145,11 @@ export default function WelcomeVideo({ onEnded }: WelcomeVideoProps) {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: isReady ? 1 : 0 }}
                         transition={{ duration: 1 }}
-                        onCanPlayThrough={() => setIsReady(true)}
+                        onCanPlay={() => setIsReady(true)}
+                        onPlaying={handlePlaying}
+                        onWaiting={handleStall}
+                        onStalled={handleStall}
+                        onError={() => handleVideoEnd()}
                         className="w-full h-auto max-h-screen object-cover"
                         src="/Avatar_Walks_Into_Community.mp4"
                         autoPlay
@@ -178,13 +217,19 @@ export default function WelcomeVideo({ onEnded }: WelcomeVideoProps) {
                                     >
                                         Start Presentation
                                     </button>
+                                    <button
+                                        onClick={handleVideoEnd}
+                                        className="mt-6 block mx-auto text-[11px] font-black uppercase tracking-[0.2em] text-zinc-500 hover:text-white transition-colors"
+                                    >
+                                        Skip and continue
+                                    </button>
                                 </motion.div>
                             </motion.div>
                         )}
                     </AnimatePresence>
                     
-                    {/* Skip button area */}
-                    {isReady && !isBlocked && (
+                    {/* Skip button area: always available, including while the video loads */}
+                    {!isBlocked && (
                         <div className="absolute inset-x-0 bottom-12 flex flex-col items-center gap-6 z-100002">
                             <motion.div 
                                 initial={{ y: 20, opacity: 0 }}
