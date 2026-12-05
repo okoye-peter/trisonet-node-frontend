@@ -9,6 +9,7 @@ import {
     Receipt, 
     Wallet, 
     Briefcase,
+    PiggyBank,
     BadgeDollarSign,
     ChevronRight,
     Sparkles
@@ -19,6 +20,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAppSelector } from '@/store/hooks';
+import { ROLES } from '@/types';
 
 const financeModules = [
     { label: 'Transfers', href: '/wallets/transfers', icon: ArrowRightLeft, desc: 'Send and receive funds', color: 'text-blue-500', bg: 'bg-blue-50' },
@@ -27,6 +29,7 @@ const financeModules = [
     { label: 'Wallet', href: '/wallets', icon: Wallet, desc: 'Manage your balances', color: 'text-purple-500', bg: 'bg-purple-50' },
     { label: 'Utility Bills', href: '/vtu', icon: Receipt, desc: 'Airtime, Data & Power', color: 'text-amber-500', bg: 'bg-amber-50' },
     { label: 'Gkwth Business', href: '/wallets/gkwth', icon: Briefcase, desc: 'Enterprise solutions', color: 'text-rose-500', bg: 'bg-rose-50' },
+    { label: 'Cooperative', href: '/cooperative', icon: PiggyBank, desc: 'Save and get an interest-free loan', color: 'text-teal-500', bg: 'bg-teal-50' },
 ];
 
 export default function FinanceOverviewPage() {
@@ -35,6 +38,10 @@ export default function FinanceOverviewPage() {
     const [showVideo, setShowVideo] = useState(false);
 
     const filteredModules = financeModules.filter(module => {
+        // Same rule as the sidebar link: adult customer accounts the backend allows.
+        if (module.label === 'Cooperative') {
+            return user?.role === ROLES.CUSTOMER && !user?.isInfant && !!user?.canUseCooperative;
+        }
         if (user?.level === 1) {
             return module.label !== 'Earnings';
         }

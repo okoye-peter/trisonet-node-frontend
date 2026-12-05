@@ -28,7 +28,7 @@ import { useAppSelector } from '@/store/hooks';
 import { useGetNotificationsQuery } from '@/store/api/notificationApi';
 import { useGetAuctionsQuery } from '@/store/api/auctionApi';
 import { BaseSidebar } from './BaseSidebar';
-import { SidebarItem, SidebarProps } from './types';
+import { SidebarItem, SidebarProps, SidebarSubItem } from './types';
 
 
 export function CustomerSidebar({ isOpen, onClose }: SidebarProps) {
@@ -66,19 +66,28 @@ export function CustomerSidebar({ isOpen, onClose }: SidebarProps) {
             return true;
         });
 
-        return [
+        // Grouped so the menu stays short. Each group opens in place; a group left with one link for this
+        // account shows that link on its own, and an empty one is dropped.
+        const isHidden = (label: string) => {
+            if (label === 'GKWTH Auction' && !user?.canAccessAuction) return true;
+            // Only adult customer accounts can open a store (SellerStoreService.eligibility).
+            if (label === 'My Store' && user?.isInfant) return true;
+            if (user?.level === 1) return ['Earnings', 'Upfront Sales', 'GKWTH Auction'].includes(label);
+            return false;
+        };
+
+        const group = (icon: SidebarItem['icon'], label: string, subItems: SidebarSubItem[]): SidebarItem | null => {
+            const visible = subItems.filter((sub) => !isHidden(sub.label));
+            if (visible.length === 0) return null;
+            if (visible.length === 1) {
+                const only = visible[0]!;
+                return { icon: only.icon, label: only.label, href: only.href, badge: only.badge };
+            }
+            return { icon, label, href: '#', hasSubmenu: true, subItems: visible };
+        };
+
+        const items: (SidebarItem | null)[] = [
             { icon: LayoutGrid, label: 'Dashboard', href: '/dashboard' },
-            // { icon: Bell, label: 'Notifications', href: '/notifications', badge: unreadCount },
-            { icon: ShoppingBag, label: 'Shop', href: '/shop' },
-            { icon: Store, label: 'My Store', href: '/my-store' },
-            { icon: User, label: 'Profile', href: '/profile' },
-            { icon: MessageSquare, label: 'Inbox', href: '/talkzone' },
-            { icon: Newspaper, label: 'Gists Zone', href: '/gists-zone' },
-            { icon: Film, label: 'Reels', href: '/dashboard/reels' },
-            { icon: Trophy, label: 'Winning Range', href: '/competitions/stats' },
-            { icon: CreditCard, label: 'PIM Credit Cards', href: '/activation-cards' },
-            { icon: Users, label: 'Wards', href: '/wards' },
-            { icon: CircleDollarSign, label: 'Wards Fees', href: '/wards/fees' },
             {
                 icon: PieChart,
                 label: 'Finance',
@@ -86,26 +95,28 @@ export function CustomerSidebar({ isOpen, onClose }: SidebarProps) {
                 hasSubmenu: true,
                 subItems: financeSubItems
             },
-            { icon: CheckCircle2, label: 'Winning Status', href: '/winnings/status' },
-            
-            { 
-                icon: Gavel,
-                label: 'GKWTH Auction', 
-                href: '/wallets/gkwth/auction', 
-            },
-        ].filter(sub => {
-            if (sub.label === 'GKWTH Auction' && !user?.canAccessAuction) {
-                return false;
-            }
-            // Only adult customer accounts can open a store (SellerStoreService.eligibility).
-            if (sub.label === 'My Store' && user?.isInfant) {
-                return false;
-            }
-            if (user?.level === 1) {
-                return !['Earnings', 'Upfront Sales', 'GKWTH Auction'].includes(sub.label);
-            }
-            return true;
-        });
+            group(ShoppingBag, 'Shopping', [
+                { label: 'Shop', href: '/shop', icon: ShoppingBag },
+                { label: 'My Store', href: '/my-store', icon: Store },
+            ]),
+            group(MessageSquare, 'Social', [
+                { label: 'Inbox', href: '/talkzone', icon: MessageSquare },
+                { label: 'Gists Zone', href: '/gists-zone', icon: Newspaper },
+                { label: 'Reels', href: '/dashboard/reels', icon: Film },
+            ]),
+            group(Trophy, 'Winnings', [
+                { label: 'Winning Range', href: '/competitions/stats', icon: Trophy },
+                { label: 'Winning Status', href: '/winnings/status', icon: CheckCircle2 },
+                { label: 'GKWTH Auction', href: '/wallets/gkwth/auction', icon: Gavel },
+            ]),
+            group(Users, 'Wards', [
+                { label: 'Wards', href: '/wards', icon: Users },
+                { label: 'Wards Fees', href: '/wards/fees', icon: CircleDollarSign },
+            ]),
+            { icon: CreditCard, label: 'PIM Credit Cards', href: '/activation-cards' },
+            { icon: User, label: 'Profile', href: '/profile' },
+        ];
+        return items.filter((item): item is SidebarItem => item !== null);
     }, [user?.level, user?.canAccessAuction, user?.isInfant, user?.canUseCooperative, activeAuctionCount]);
 
     return (
