@@ -95,6 +95,8 @@ export function CustomerSidebar({ isOpen, onClose }: SidebarProps) {
                 hasSubmenu: true,
                 subItems: financeSubItems
             },
+            // On its own (not in a group) so it's easy to find; the badge counts live auctions.
+            isHidden('GKWTH Auction') ? null : { icon: Gavel, label: 'GKWTH Auction', href: '/wallets/gkwth/auction', badge: activeAuctionCount },
             group(ShoppingBag, 'Shopping', [
                 { label: 'Shop', href: '/shop', icon: ShoppingBag },
                 { label: 'My Store', href: '/my-store', icon: Store },
@@ -107,7 +109,6 @@ export function CustomerSidebar({ isOpen, onClose }: SidebarProps) {
             group(Trophy, 'Winnings', [
                 { label: 'Winning Range', href: '/competitions/stats', icon: Trophy },
                 { label: 'Winning Status', href: '/winnings/status', icon: CheckCircle2 },
-                { label: 'GKWTH Auction', href: '/wallets/gkwth/auction', icon: Gavel },
             ]),
             group(Users, 'Wards', [
                 { label: 'Wards', href: '/wards', icon: Users },

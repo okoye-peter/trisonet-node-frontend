@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useDebounce } from '@/hooks/use-debounce';
 import { naira } from '@/lib/money';
+import { SavingsStatement } from './SavingsStatement';
 import { useGetCoopHistoryQuery, type CoopHistoryItem, type CoopPastStatus } from '@/store/api/coopApi';
 
 /**
@@ -101,15 +102,8 @@ function PlanRow({ item }: { item: CoopHistoryItem }) {
                     )}
                     {item.deposits.length > 0 && (
                         <div className="space-y-2">
-                            <p className={labelClass}>Savings</p>
-                            <div className="divide-y divide-zinc-200/70 rounded-lg bg-zinc-50 px-3">
-                                {item.deposits.map((d) => (
-                                    <div key={d.id} className="flex justify-between py-2 text-sm">
-                                        <span className="text-zinc-600">{fmtDate(d.paidAt ?? d.createdAt)} · {d.channel === 'card' ? 'Card' : 'Bank transfer'}</span>
-                                        <span className="font-bold text-zinc-900">{naira(d.amount)}</span>
-                                    </div>
-                                ))}
-                            </div>
+                            <p className={labelClass}>Savings history</p>
+                            <SavingsStatement deposits={item.deposits} lock={item} variant="compact" />
                         </div>
                     )}
                     {item.loans.length > 0 && (

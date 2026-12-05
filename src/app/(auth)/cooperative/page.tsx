@@ -48,6 +48,7 @@ import { openPagaCardCheckout, consumePagaRedirect, loadPagaScript } from '@/lib
 import { MoneyInput } from '@/components/ui/money-input';
 import { EmploymentFields, employmentDetailsFor } from '@/components/cooperative/EmploymentFields';
 import { PastPlans } from '@/components/cooperative/PastPlans';
+import { SavingsStatement } from '@/components/cooperative/SavingsStatement';
 import { amountToRaw, amountProblem } from '@/lib/money';
 import { useAppSelector } from '@/store/hooks';
 
@@ -531,36 +532,7 @@ function PlanTerms({ lock, hideLoan = false }: { lock: CoopLock; hideLoan?: bool
     );
 }
 
-const CHANNEL_LABELS: Record<CoopPaymentChannel, string> = { bank_transfer: 'Bank transfer', card: 'Card' };
 const formatDateTime = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' }) : '');
-
-/** Every payment into the open plan, newest first, including ones Paga hasn't confirmed yet. */
-function DepositHistory({ deposits }: { deposits: CoopDeposit[] }) {
-    return (
-        <SectionCard icon={<PiggyBank size={20} />} iconClass="bg-zinc-100 text-zinc-600" title="Savings history">
-            {deposits.length === 0 ? (
-                <p className="text-sm text-zinc-500">You haven&apos;t saved anything on this plan yet.</p>
-            ) : (
-                <ul className="divide-y divide-zinc-100 text-sm">
-                    {deposits.map((d) => (
-                        <li key={d.id} className="flex items-center justify-between gap-4 py-3">
-                            <div className="min-w-0">
-                                <p className="font-bold text-zinc-900">{CHANNEL_LABELS[d.channel] ?? 'Payment'}</p>
-                                <p className="text-xs text-zinc-500 truncate">{formatDateTime(d.paidAt ?? d.createdAt)} · {d.reference}</p>
-                            </div>
-                            <div className="text-right shrink-0">
-                                <p className="font-black text-zinc-900">{naira(d.amount)}</p>
-                                {d.status === 'pending'
-                                    ? <p className="text-xs font-bold text-amber-600">Being confirmed</p>
-                                    : <p className="text-xs font-bold text-emerald-600">Received</p>}
-                            </div>
-                        </li>
-                    ))}
-                </ul>
-            )}
-        </SectionCard>
-    );
-}
 
 /** Drops a leftover plan from the old flow that never got its first deposit. Joined plans can't be left. */
 function LeavePlanButton({ lock, label = 'Leave this plan' }: { lock: CoopLock; label?: string }) {
@@ -1067,8 +1039,8 @@ function CooperativeContent() {
             <div>
                 <h1 className="text-4xl font-black tracking-tighter text-zinc-900">Cooperative</h1>
                 <p className="text-zinc-500 font-medium max-w-2xl">
-                    Save any amount during your plan&apos;s saving period. When it ends, you could be eligible for a loan of up to a multiple of
-                    what you saved, based on the plan you choose.
+                    Save any amount throughout your plan&apos;s savings period. Once the period ends, you may qualify for a loan of up to a
+                    multiple of your total savings, depending on the plan you choose.
                 </p>
             </div>
 
@@ -1134,7 +1106,7 @@ function CooperativeContent() {
                     </>
                 )}
                 {membership?.status === 'active' && overview?.openLock && overview.openLock.status !== 'pending_deposit' && (
-                    <DepositHistory deposits={overview.deposits} />
+                    <SavingsStatement deposits={overview.deposits} lock={overview.openLock} />
                 )}
                 {membership?.status === 'active' && (overview?.pastPlanCount ?? 0) > 0 && <PastPlans />}
             </motion.div>

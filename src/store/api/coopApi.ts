@@ -126,7 +126,12 @@ export interface CoopRepayment {
 /** Money that went into the open plan. */
 export interface CoopDeposit {
     id: string;
+    /** What went into savings. */
     amount: number;
+    /** Paga's charge on top of the savings (0 if none). Optional: older backends don't send it. */
+    processingFee?: number;
+    /** What the partner actually paid: savings + processing fee. */
+    totalPaid?: number;
     type: 'deposit' | 'topup';
     channel: CoopPaymentChannel;
     /** pending: paid by bank transfer or card but not confirmed by Paga yet. */

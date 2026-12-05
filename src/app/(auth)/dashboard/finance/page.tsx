@@ -29,7 +29,7 @@ const financeModules = [
     { label: 'Wallet', href: '/wallets', icon: Wallet, desc: 'Manage your balances', color: 'text-purple-500', bg: 'bg-purple-50' },
     { label: 'Utility Bills', href: '/vtu', icon: Receipt, desc: 'Airtime, Data & Power', color: 'text-amber-500', bg: 'bg-amber-50' },
     { label: 'Gkwth Business', href: '/wallets/gkwth', icon: Briefcase, desc: 'Enterprise solutions', color: 'text-rose-500', bg: 'bg-rose-50' },
-    { label: 'Cooperative', href: '/cooperative', icon: PiggyBank, desc: 'Save and get an interest-free loan', color: 'text-teal-500', bg: 'bg-teal-50' },
+    { label: 'Cooperative', href: '/cooperative', icon: PiggyBank, desc: 'Save with a plan and you may qualify for a loan', color: 'text-teal-500', bg: 'bg-teal-50' },
 ];
 
 export default function FinanceOverviewPage() {

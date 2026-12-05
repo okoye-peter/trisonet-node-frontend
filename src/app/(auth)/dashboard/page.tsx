@@ -64,7 +64,7 @@ import { useGetUserQuery } from '@/store/api/userApi';
 import { useGetNotificationsQuery } from '@/store/api/notificationApi';
 import Link from 'next/link';
 import { useCurrencySymbol } from '@/hooks/useCurrencySymbol';
-import { Bell, MapPin } from 'lucide-react';
+import { Bell, MapPin, PiggyBank } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useGetGkwthPricesQuery, useGetWalletHistoryQuery } from '@/store/api/walletApi';
 
@@ -293,8 +293,9 @@ export default function DashboardPage() {
 
     // Once per login (and per page load), anyone asked to be a cooperative guarantor is told about it.
     // Waits for the next of kin and select-state popups so they don't stack. Reset on logout like the flags above.
+    const canUseCooperative = !!user && user.role === ROLES.CUSTOMER && !user.isInfant && !!user.canUseCooperative;
     const { data: guarantorRequestsResponse } = useGetCoopGuarantorRequestsQuery(undefined, {
-        skip: !user || user.role !== ROLES.CUSTOMER || !!user.isInfant || !user.canUseCooperative,
+        skip: !canUseCooperative,
     });
     const guarantorRequests = guarantorRequestsResponse?.data ?? [];
     useEffect(() => {
@@ -469,7 +470,25 @@ export default function DashboardPage() {
                         </button>
                     </div>
                 )}
-                
+
+                {/* Shortcut to the cooperative */}
+                {canUseCooperative && (
+                    <div className="sm:col-span-2 lg:col-span-2">
+                        <Link
+                            href="/cooperative"
+                            className="flex items-center w-full h-full gap-4 p-6 text-left transition-all border rounded-3xl border-teal-100 bg-teal-50/60 hover:bg-teal-50 hover:shadow-md group"
+                        >
+                            <div className="flex items-center justify-center w-12 h-12 rounded-2xl bg-teal-100 shrink-0">
+                                <PiggyBank size={22} className="text-teal-600" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                                <p className="text-sm font-black text-zinc-900">Cooperative</p>
+                                <p className="text-xs font-semibold text-zinc-500">Save with a plan and you may qualify for a loan.</p>
+                            </div>
+                            <ChevronRight size={20} className="transition-transform text-teal-600 shrink-0 group-hover:translate-x-1" />
+                        </Link>
+                    </div>
+                )}
 
                 {/* Level 1 Only: Activation Action */}
                 {user?.level === 1 && !user?.status && (
