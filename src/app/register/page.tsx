@@ -23,19 +23,30 @@ import { SearchableSelect } from '@/components/ui/searchable-select';
 import AuthLayout from '@/components/auth/AuthLayout';
 import api from '@/lib/axios';
 
+// Spaces, dashes, dots and brackets people type in phone numbers ("+234 803-123 4567").
+const cleanPhone = (v: string) => v.replace(/[\s\-().]/g, '');
+
+// Kept in step with the backend's registerSchema so problems show on the form, not as a failed submit.
 const registerSchema = z.object({
-    name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
-    username: z.string().min(3, { message: 'Username must be at least 3 characters.' }),
+    name: z.string().trim()
+        .min(2, { message: 'Name must be at least 2 characters.' })
+        .refine((v) => v.split(/\s+/).length >= 2, { message: 'Please enter your full name (first and last name).' }),
+    username: z.string().trim()
+        .min(2, { message: 'Username must be at least 2 characters.' })
+        .max(50, { message: 'Username must be at most 50 characters.' })
+        .regex(/^[a-zA-Z0-9_-]+$/, { message: 'Username can only contain letters, numbers, - and _ (no spaces).' }),
     email: z.string().trim().email({ message: 'Please enter a valid email address.' }),
-    phone: z.string().min(6, { message: 'Please enter a valid phone number.' }),
+    phone: z.string().refine((v) => /^\+?\d{9,14}$/.test(cleanPhone(v)) && cleanPhone(v).length >= 10, {
+        message: 'Please enter a valid phone number, e.g. +2348012345678.',
+    }),
     country: z.string().min(1, { message: 'Please select a country.' }),
     region_id: z.string().min(1, { message: 'Please select a region.' }),
     // Required only when the selected country has states - enforced in onSubmit.
     state_id: z.string().optional(),
-    referral_id: z.string().optional(),
+    referral_id: z.string().trim().min(1, { message: 'Please enter the distribution code of the partner who invited you.' }),
     activation_code: z.string().optional(),
-    password: z.string().min(6, { message: 'Password must be at least 6 characters.' }),
-    confirmPassword: z.string().min(6, { message: 'Please confirm your password.' }),
+    password: z.string().min(8, { message: 'Password must be at least 8 characters.' }),
+    confirmPassword: z.string().min(1, { message: 'Please confirm your password.' }),
 }).refine((data) => data.password === data.confirmPassword, {
     message: "Passwords don't match",
     path: ["confirmPassword"],
@@ -116,15 +127,15 @@ function RegisterForm() {
         setIsLoading(true);
         try {
             await api.post('/auth/register', {
-                name: values.name,
-                username: values.username,
-                email: values.email,
-                phone: values.phone,
+                name: values.name.trim().replace(/\s+/g, ' '),
+                username: values.username.trim(),
+                email: values.email.trim(),
+                phone: cleanPhone(values.phone),
                 country: values.country,
                 region_id: values.region_id,
                 state_id: values.state_id || undefined,
-                referral_id: values.referral_id,
-                activation_code: values.activation_code,
+                referral_id: values.referral_id.trim(),
+                activation_code: values.activation_code || undefined,
                 password: values.password,
                 confirm_password: values.confirmPassword,
             });
