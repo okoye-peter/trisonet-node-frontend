@@ -88,7 +88,7 @@ function PlanRow({ item }: { item: CoopHistoryItem }) {
                         <div><p className={labelClass}>Saving period</p><p className="font-bold text-zinc-900">{item.lockDurationDays} days</p></div>
                         <div><p className={labelClass}>Started</p><p className="font-bold text-zinc-900">{fmtDate(item.lockedAt)}</p></div>
                         <div><p className={labelClass}>Ended</p><p className="font-bold text-zinc-900">{fmtDate(item.maturesAt)}</p></div>
-                        <div><p className={labelClass}>Loan offered</p><p className="font-bold text-zinc-900">{naira(item.loanAmount)}</p></div>
+                        <div><p className={labelClass}>Loan offered</p><p className="font-bold text-zinc-900">{item.loanAmount > 0 ? naira(item.loanAmount) : '—'}</p></div>
                     </div>
                     {item.status === 'withdrawn' && (
                         <p className="text-sm text-zinc-600">

@@ -65,10 +65,20 @@ export interface CoopPlan {
     name: string;
     description: string | null;
     lockDurationDays: number;
-    /** The loan is the member's total savings times this. */
+    /** Kept for older screens: 100 / savingsPercent. */
     loanMultiplier: number;
+    /** The loan on offer. All or nothing: only a member who saves requiredSavings in full can request it. */
+    loanAmount: number;
+    savingsPercent: number;
+    /** loanAmount x savingsPercent / 100, saved in any number of payments within the saving period. */
+    requiredSavings: number;
     repaymentDurationDays: number;
     lateFeePercent: number;
+    /** Lagos dates "YYYY-MM-DD", both inclusive; null = no limit. */
+    registrationOpensOn: string | null;
+    registrationClosesOn: string | null;
+    /** upcoming: can't join yet (opens on registrationOpensOn). Closed plans aren't sent. */
+    registrationState: 'upcoming' | 'open' | 'closed';
 }
 
 export type CoopLockStatus = 'pending_deposit' | 'locked' | 'matured' | 'loan_requested' | 'loan_active' | 'completed' | 'withdrawn' | 'abandoned';
@@ -82,7 +92,14 @@ export interface CoopLock {
     lockAmount: number;
     lockDurationDays: number;
     loanMultiplier: number;
+    /** Fixed-loan plans: 0 until requiredSavings is reached, then the plan's loan. Older plans: savings x loanMultiplier. */
     loanAmount: number;
+    /** Fixed-loan plans only; null on older "x savings" plans. */
+    targetLoanAmount: number | null;
+    savingsPercent: number | null;
+    requiredSavings: number | null;
+    /** Saved enough to request the loan. */
+    qualifies: boolean;
     repaymentDurationDays: number;
     lateFeePercent: number;
     lockedAt: string | null;

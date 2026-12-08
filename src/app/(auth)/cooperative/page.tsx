@@ -327,7 +327,14 @@ function MembershipFeeCard({ membership, fee, refetch }: { membership: CoopMembe
 /** The most a member could borrow on these savings; eligibility is still decided when they request the loan. */
 const timesSavings = (amount: number, multiplier: number) => Math.round(amount * multiplier * 100) / 100;
 
+/** A Lagos date "YYYY-MM-DD" as "1 Jan 2027". */
+const fmtDay = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** Saved enough on a fixed-loan plan (a kobo of rounding allowed). */
+const reached = (saved: number, required: number) => saved + 0.005 >= required;
+
 function PlanCard({ plan, onJoin }: { plan: CoopPlan; onJoin?: (plan: CoopPlan) => void }) {
+    const upcoming = plan.registrationState === 'upcoming';
     return (
         <div className="rounded-[1.5rem] border border-zinc-100 bg-zinc-50/60 p-6 space-y-4">
             <div>
@@ -335,19 +342,29 @@ function PlanCard({ plan, onJoin }: { plan: CoopPlan; onJoin?: (plan: CoopPlan) 
                 {plan.description && <p className="text-sm text-zinc-500 whitespace-pre-line">{plan.description}</p>}
             </div>
             <div className="grid grid-cols-2 gap-4">
-                <div className="flex gap-2"><PiggyBank size={16} className="mt-1 text-indigo-500" /><div><p className={labelClass}>You save</p><p className="font-black text-zinc-900">Any amount</p></div></div>
-                <div className="flex gap-2"><HandCoins size={16} className="mt-1 text-emerald-500" /><div><p className={labelClass}>Loan eligibility</p><p className="font-black text-zinc-900">Up to {plan.loanMultiplier}× your savings</p></div></div>
+                <div className="flex gap-2"><PiggyBank size={16} className="mt-1 text-indigo-500" /><div><p className={labelClass}>You save</p><p className="font-black text-zinc-900">{naira(plan.requiredSavings)}</p><p className="text-xs text-zinc-500">{plan.savingsPercent}% of the loan</p></div></div>
+                <div className="flex gap-2"><HandCoins size={16} className="mt-1 text-emerald-500" /><div><p className={labelClass}>Loan eligibility</p><p className="font-black text-zinc-900">Up to {naira(plan.loanAmount)}</p></div></div>
                 <div className="flex gap-2"><Clock size={16} className="mt-1 text-zinc-400" /><div><p className={labelClass}>Saving period</p><p className="font-bold text-zinc-900">{plan.lockDurationDays} days</p></div></div>
                 <div className="flex gap-2"><CalendarClock size={16} className="mt-1 text-zinc-400" /><div><p className={labelClass}>Repay within</p><p className="font-bold text-zinc-900">{plan.repaymentDurationDays} days</p></div></div>
             </div>
+            {(plan.registrationOpensOn || plan.registrationClosesOn) && (
+                <p className="flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-xs font-bold text-zinc-600">
+                    <CalendarClock size={14} className="text-indigo-500" />
+                    {upcoming
+                        ? `Registration opens on ${fmtDay(plan.registrationOpensOn!)}${plan.registrationClosesOn ? ` and closes on ${fmtDay(plan.registrationClosesOn)}` : ''}.`
+                        : plan.registrationClosesOn
+                            ? `Registration closes on ${fmtDay(plan.registrationClosesOn)}.`
+                            : 'Registration is open.'}
+                </p>
+            )}
             <p className="text-xs text-zinc-500 leading-relaxed">
-                If you save {naira(20000)}, you could be eligible for a loan of up to {naira(timesSavings(20000, plan.loanMultiplier))}.
-                Add money whenever you like until the saving period ends. Then you can request a loan or have your savings sent to your bank account.
-                {plan.lateFeePercent > 0 && ` A late fee of ${plan.lateFeePercent}% of the unpaid balance applies if you pass the due date.`}
+                Save {naira(plan.requiredSavings)} in total, in as many payments as you like, within the {plan.lockDurationDays}-day saving period.
+                If you save the full amount, you could be eligible for a loan of up to {naira(plan.loanAmount)}. If you save less, you can have your savings sent to your bank account when the period ends.
+                {plan.lateFeePercent > 0 && ` A late fee of ${plan.lateFeePercent}% of the unpaid balance applies if you pass the loan's due date.`}
             </p>
             {onJoin && (
-                <Button onClick={() => onJoin(plan)} className="h-12 w-full rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase tracking-widest text-xs">
-                    Join this plan
+                <Button onClick={() => onJoin(plan)} disabled={upcoming} className="h-12 w-full rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase tracking-widest text-xs">
+                    {upcoming ? `Opens on ${fmtDay(plan.registrationOpensOn!)}` : 'Join this plan'}
                 </Button>
             )}
         </div>
@@ -364,7 +381,7 @@ function JoinPlanDialog({ plan, onClose, onSettled }: { plan: CoopPlan | null; o
                         <DialogHeader>
                             <DialogTitle className="text-xl font-black">Join {plan.name}</DialogTitle>
                             <DialogDescription>
-                                Your {plan.lockDurationDays}-day saving period starts today. Add money now or any time later. When the period ends you can request a loan or have your savings sent to your bank account.
+                                Your {plan.lockDurationDays}-day saving period starts today. Save {naira(plan.requiredSavings)} by the end of it, now or in several payments, to be eligible to request the loan.
                             </DialogDescription>
                         </DialogHeader>
                         <JoinPlanForm key={plan.id} plan={plan} onSettled={() => { onClose(); onSettled(); }} />
@@ -376,11 +393,14 @@ function JoinPlanDialog({ plan, onClose, onSettled }: { plan: CoopPlan | null; o
 }
 
 /** Amount to save, with the loan it gives. Fixed once transfer details are showing, so the two always agree. */
-function SavingsAmountField({ id, label, value, onChange, disabled, preview, optional }: {
+function SavingsAmountField({ id, label, value, onChange, disabled, preview, optional, max }: {
     id: string; label: string; value: string; onChange: (raw: string) => void; disabled: boolean; preview: (amount: number) => React.ReactNode; optional?: boolean;
+    /** The most this payment can be (what's left to save); none on older "x savings" plans. */
+    max?: number;
 }) {
-    const problem = amountProblem(value, { min: MIN_SAVINGS, label: 'amount to save' });
-    const hint = optional ? `Optional. From ${naira(MIN_SAVINGS)}, no upper limit. You can also save later.` : `From ${naira(MIN_SAVINGS)}. There's no upper limit.`;
+    const problem = amountProblem(value, { min: MIN_SAVINGS, max, label: 'amount to save' });
+    const range = max === undefined ? `From ${naira(MIN_SAVINGS)}, no upper limit.` : `From ${naira(MIN_SAVINGS)} up to ${naira(max)}.`;
+    const hint = optional ? `Optional. ${range} You can also save later.` : range;
     return (
         <div className="space-y-2">
             <Label htmlFor={id} className={labelClass}>{label}</Label>
@@ -431,19 +451,22 @@ function JoinPlanForm({ plan, onSettled }: { plan: CoopPlan; onSettled: () => vo
     return (
         <>
             <SavingsAmountField
-                id="coop-join-amount" label="Save now (optional)" value={amount} onChange={setAmount} disabled={started} optional
-                preview={(n) => <>If you save {naira(n)}, you could be eligible for a loan of up to <span className="font-black text-emerald-600">{naira(timesSavings(n, plan.loanMultiplier))}</span> when the saving period ends.</>}
+                id="coop-join-amount" label="Save now (optional)" value={amount} onChange={setAmount} disabled={started} optional max={plan.requiredSavings}
+                preview={(n) => reached(n, plan.requiredSavings)
+                    ? <>That&apos;s the full amount. You could be eligible for a loan of up to <span className="font-black text-emerald-600">{naira(plan.loanAmount)}</span> when the saving period ends.</>
+                    : <>You&apos;ll still need to save <span className="font-black text-indigo-600">{naira(Math.round((plan.requiredSavings - n) * 100) / 100)}</span> more before the saving period ends.</>}
             />
             <ul className="space-y-2 text-sm text-zinc-600">
                 <li>• Once you join, you stay on this plan until the {plan.lockDurationDays}-day saving period ends. You can&apos;t leave it or switch plans before then.</li>
-                <li>• Add money as often as you like during the {plan.lockDurationDays} days. Adding money doesn&apos;t change the end date.</li>
+                <li>• Save {naira(plan.requiredSavings)} in total during the {plan.lockDurationDays} days, in as many payments as you like. Adding money doesn&apos;t change the end date.</li>
+                <li>• Only if you save the full {naira(plan.requiredSavings)} can you request the loan. If you save less, your savings are sent to your bank account instead.</li>
                 <li>• You pay in by bank transfer or card. Your wallet balance can&apos;t be used.</li>
                 <li>• You can&apos;t take the money out before the {plan.lockDurationDays} days are up. After that it goes straight to your bank account.</li>
                 <li>• If you take a loan, you repay it within {plan.repaymentDurationDays} days.</li>
                 <li>• While you owe a loan, withdrawals and transfers from your wallet and GKWTH are paused.</li>
             </ul>
             {hasAmount ? (
-                <PayOptions start={start} disabled={!!amountProblem(amount, { min: MIN_SAVINGS })} onSettled={onSettled} />
+                <PayOptions start={start} disabled={!!amountProblem(amount, { min: MIN_SAVINGS, max: plan.requiredSavings })} onSettled={onSettled} />
             ) : (
                 <Button onClick={joinOnly} disabled={joiningOnly} className="h-14 w-full rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase tracking-widest text-xs">
                     {joiningOnly ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Join plan'}
@@ -459,8 +482,13 @@ function JoinPlanForm({ plan, onSettled }: { plan: CoopPlan; onSettled: () => vo
 }
 
 /** Adds to savings while the saving period runs. */
+/** What's left to save on a fixed-loan plan; payments start at ₦100, so a smaller gap can be closed with ₦100. */
+const leftToSave = (lock: CoopLock) => lock.requiredSavings === null ? null : Math.max(0, Math.round((lock.requiredSavings - lock.lockAmount) * 100) / 100);
+
 function TopUpForm({ lock, onSettled }: { lock: CoopLock; onSettled: () => void }) {
     const [topUp] = useTopUpCoopLockMutation();
+    const left = leftToSave(lock);
+    const max = left === null ? undefined : Math.max(left, MIN_SAVINGS);
     const [amount, setAmount] = useState('');
     const [started, setStarted] = useState(false);
     const start = async (channel: CoopPaymentChannel) => {
@@ -471,15 +499,25 @@ function TopUpForm({ lock, onSettled }: { lock: CoopLock; onSettled: () => void 
     return (
         <div className="space-y-4">
             <SavingsAmountField
-                id="coop-topup-amount" label="Amount to save" value={amount} onChange={setAmount} disabled={started}
-                preview={(n) => (
+                id="coop-topup-amount" label="Amount to save" value={amount} onChange={setAmount} disabled={started} max={max}
+                preview={(n) => lock.requiredSavings === null ? (
                     <>
                         Your savings become {naira(lock.lockAmount + n)}, and you could be eligible for a loan of up to{' '}
                         <span className="font-black text-emerald-600">{naira(timesSavings(lock.lockAmount + n, lock.loanMultiplier))}</span>.
                     </>
+                ) : reached(lock.lockAmount + n, lock.requiredSavings) ? (
+                    <>
+                        Your savings become {naira(lock.lockAmount + n)}, the full amount for this plan. You could be eligible for a loan of up to{' '}
+                        <span className="font-black text-emerald-600">{naira(lock.targetLoanAmount ?? 0)}</span> when the saving period ends.
+                    </>
+                ) : (
+                    <>
+                        Your savings become {naira(lock.lockAmount + n)}. You&apos;ll still need{' '}
+                        <span className="font-black text-indigo-600">{naira(Math.round((lock.requiredSavings - lock.lockAmount - n) * 100) / 100)}</span> more before the saving period ends.
+                    </>
                 )}
             />
-            <PayOptions start={start} disabled={!!amountProblem(amount, { min: MIN_SAVINGS })} onSettled={onSettled} />
+            <PayOptions start={start} disabled={!!amountProblem(amount, { min: MIN_SAVINGS, max })} onSettled={onSettled} />
             {started && (
                 <button type="button" onClick={onSettled} className="text-xs font-bold text-zinc-400 hover:text-zinc-600 underline">
                     Close (only if you haven&apos;t paid yet)
@@ -524,8 +562,14 @@ function Countdown({ until, onDone }: { until: string; onDone: () => void }) {
 function PlanTerms({ lock, hideLoan = false }: { lock: CoopLock; hideLoan?: boolean }) {
     return (
         <div className={`grid grid-cols-2 gap-4 ${hideLoan ? 'sm:grid-cols-3' : 'sm:grid-cols-4'}`}>
-            <div><p className={labelClass}>Total saved</p><p className="font-black text-zinc-900">{naira(lock.lockAmount)}</p></div>
-            {!hideLoan && <div><p className={labelClass}>Loan ({lock.loanMultiplier}×)</p><p className="font-black text-zinc-900">{naira(lock.loanAmount)}</p></div>}
+            <div>
+                <p className={labelClass}>Total saved</p>
+                <p className="font-black text-zinc-900">{naira(lock.lockAmount)}</p>
+                {lock.requiredSavings !== null && <p className="text-xs text-zinc-500">of {naira(lock.requiredSavings)} needed</p>}
+            </div>
+            {!hideLoan && (lock.requiredSavings === null
+                ? <div><p className={labelClass}>Loan ({lock.loanMultiplier}×)</p><p className="font-black text-zinc-900">{naira(lock.loanAmount)}</p></div>
+                : <div><p className={labelClass}>Loan</p><p className="font-black text-zinc-900">{lock.qualifies ? naira(lock.loanAmount) : 'Not eligible'}</p></div>)}
             <div><p className={labelClass}>Saving period</p><p className="font-bold text-zinc-900">{lock.lockDurationDays} days</p></div>
             <div><p className={labelClass}>Repay within</p><p className="font-bold text-zinc-900">{lock.repaymentDurationDays} days</p></div>
         </div>
@@ -588,33 +632,58 @@ function SavingCard({ lock, deposits, onDone }: { lock: CoopLock; deposits: Coop
     const [toppingUp, setToppingUp] = useState(false);
     const closeTopUp = () => { setToppingUp(false); onDone(); };
     const nothingSaved = lock.lockAmount <= 0 && !deposits.some((d) => d.status === 'pending');
+    const left = leftToSave(lock);
+    const full = left !== null && left <= 0;
+    const progress = lock.requiredSavings ? Math.min(100, (lock.lockAmount / lock.requiredSavings) * 100) : 0;
     return (
         <SectionCard icon={<PiggyBank size={20} />} iconClass="bg-indigo-50 text-indigo-600" title={`${lock.planName}: saving`}>
             <PlanTerms lock={lock} hideLoan />
+            {lock.requiredSavings !== null && (
+                <div className="space-y-2">
+                    <div className="flex justify-between text-xs font-bold text-zinc-500">
+                        <span>{naira(lock.lockAmount)} saved</span>
+                        <span>{full ? 'Full amount saved' : `${naira(left!)} to go`}</span>
+                    </div>
+                    <div className="h-3 rounded-full bg-zinc-100 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}>
+                        <div className={`h-full rounded-full ${full ? 'bg-emerald-500' : 'bg-indigo-600'}`} style={{ width: `${progress}%` }} />
+                    </div>
+                </div>
+            )}
             <div className="rounded-2xl bg-indigo-50/60 p-6 space-y-3">
                 <p className={labelClass}>Saving period ends in</p>
                 {lock.maturesAt && <Countdown until={lock.maturesAt} onDone={onDone} />}
                 {lock.maturesAt && (
                     <p className="text-xs text-zinc-500">
-                        On {formatDateTime(lock.maturesAt)} you can request a loan or have your savings sent to your bank account.
+                        {left !== null && !full
+                            ? `Save the full ${naira(lock.requiredSavings!)} by ${formatDateTime(lock.maturesAt)} to be eligible to request the loan. Otherwise your savings can be sent to your bank account then.`
+                            : `On ${formatDateTime(lock.maturesAt)} you can request a loan or have your savings sent to your bank account.`}
                     </p>
                 )}
             </div>
-            <div className="rounded-2xl border border-zinc-100 p-6 space-y-4">
-                <div>
-                    <p className="font-black text-zinc-900">{nothingSaved ? 'Start saving' : 'Add to your savings'}</p>
-                    <p className="text-sm text-zinc-500">
-                        Add more money to your cooperative savings any time before the saving period ends, so you can be eligible for a higher loan.
-                    </p>
+            {full ? (
+                <div className="flex gap-3 rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-800">
+                    <CheckCircle2 size={18} className="shrink-0 mt-0.5" />
+                    <p>You&apos;ve saved the full amount for this plan. There&apos;s nothing more to add.</p>
                 </div>
-                {toppingUp ? (
-                    <TopUpForm lock={lock} onSettled={closeTopUp} />
-                ) : (
-                    <Button onClick={() => setToppingUp(true)} className="h-12 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase tracking-widest text-xs">
-                        <PlusCircle className="mr-2 h-4 w-4" /> Add money
-                    </Button>
-                )}
-            </div>
+            ) : (
+                <div className="rounded-2xl border border-zinc-100 p-6 space-y-4">
+                    <div>
+                        <p className="font-black text-zinc-900">{nothingSaved ? 'Start saving' : 'Add to your savings'}</p>
+                        <p className="text-sm text-zinc-500">
+                            {left !== null
+                                ? `Save ${naira(left)} more before the saving period ends to be eligible to request this plan's loan.`
+                                : 'Add more money to your cooperative savings any time before the saving period ends, so you can be eligible for a higher loan.'}
+                        </p>
+                    </div>
+                    {toppingUp ? (
+                        <TopUpForm lock={lock} onSettled={closeTopUp} />
+                    ) : (
+                        <Button onClick={() => setToppingUp(true)} className="h-12 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase tracking-widest text-xs">
+                            <PlusCircle className="mr-2 h-4 w-4" /> Add money
+                        </Button>
+                    )}
+                </div>
+            )}
         </SectionCard>
     );
 }
@@ -691,6 +760,8 @@ function MaturedCard({ lock, loan, rules, overview }: { lock: CoopLock; loan: Co
     // Remounts the dialog each time it opens, so the PIM fields start empty.
     const [dialogKey, setDialogKey] = useState(0);
     const nothingSaved = lock.lockAmount <= 0;
+    // Fixed-loan plan with less than the full amount saved: no loan, only the savings back (all or nothing).
+    const shortOfLoan = !nothingSaved && !lock.qualifies;
 
     const handleWithdraw = async () => {
         try {
@@ -730,23 +801,32 @@ function MaturedCard({ lock, loan, rules, overview }: { lock: CoopLock; loan: Co
             {loan?.status === 'cancelled' && (
                 <p className="text-sm text-zinc-500 font-medium">You cancelled your last loan request. Your savings are untouched.</p>
             )}
-            <p className="text-sm text-zinc-500 font-medium leading-relaxed">
-                You can now take a {naira(lock.loanAmount)} loan, or have your {naira(lock.lockAmount)} savings sent to your bank account.
-                A loan needs at least {rules.min} cooperative members to guarantee it. If you withdraw the savings, this plan ends and you can join a plan again.
-            </p>
+            {shortOfLoan ? (
+                <p className="text-sm text-zinc-500 font-medium leading-relaxed">
+                    You saved {naira(lock.lockAmount)} of the {naira(lock.requiredSavings ?? 0)} needed for this plan&apos;s loan, so you can&apos;t request the loan.
+                    You can have your savings sent to your bank account. This plan then ends and you can join a plan again.
+                </p>
+            ) : (
+                <p className="text-sm text-zinc-500 font-medium leading-relaxed">
+                    You can now take a {naira(lock.loanAmount)} loan, or have your {naira(lock.lockAmount)} savings sent to your bank account.
+                    A loan needs at least {rules.min} cooperative members to guarantee it. If you withdraw the savings, this plan ends and you can join a plan again.
+                </p>
+            )}
             {!overview.hasBankDetails ? (
                 <BankDetailsNeeded action="first. Your loan or savings are sent to that account" />
             ) : (
                 <div className="flex flex-col sm:flex-row gap-3">
-                    <Button onClick={() => { setDialogKey((k) => k + 1); setRequesting(true); }} className="h-12 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase tracking-widest text-xs">
-                        <HandCoins className="mr-2 h-4 w-4" /> Request {naira(lock.loanAmount)} loan
-                    </Button>
+                    {!shortOfLoan && (
+                        <Button onClick={() => { setDialogKey((k) => k + 1); setRequesting(true); }} className="h-12 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase tracking-widest text-xs">
+                            <HandCoins className="mr-2 h-4 w-4" /> Request {naira(lock.loanAmount)} loan
+                        </Button>
+                    )}
                     <Button onClick={() => setConfirming(true)} variant="outline" className="h-12 px-6 rounded-2xl font-black uppercase tracking-widest text-xs">
                         <Landmark className="mr-2 h-4 w-4" /> Withdraw savings to bank
                     </Button>
                 </div>
             )}
-            {overview.hasBankDetails && (
+            {overview.hasBankDetails && !shortOfLoan && (
                 <RequestLoanDialog key={dialogKey} lock={lock} rules={rules} overview={overview} open={requesting} onClose={() => setRequesting(false)} />
             )}
             <Dialog open={confirming} onOpenChange={(open) => { if (!open && !isLoading) { setConfirming(false); setPin(''); } }}>
@@ -755,7 +835,7 @@ function MaturedCard({ lock, loan, rules, overview }: { lock: CoopLock; loan: Co
                         <DialogTitle className="text-xl font-black">Withdraw your savings?</DialogTitle>
                         <DialogDescription>
                             {naira(lock.lockAmount)} is sent to your {overview.bankName} account ending {overview.accountNumberLast4}, less the usual transfer charge.
-                            The {lock.planName} plan then ends and you won&apos;t be able to take its loan.
+                            The {lock.planName} plan then ends{shortOfLoan ? '.' : <> and you won&apos;t be able to take its loan.</>}
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={(e) => { e.preventDefault(); handleWithdraw(); }} className="space-y-4">
