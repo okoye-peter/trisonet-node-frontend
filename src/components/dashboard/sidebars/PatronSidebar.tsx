@@ -32,8 +32,6 @@ export function PatronSidebar({ isOpen, onClose }: SidebarProps) {
 
     const patronData = dashboardData?.data;
     const belongsToPatronGroup = !!user?.patronGroupId;
-    // In an organization only the leader sees the Organization page (client rule 2026-12-11)
-    const isSubPatron = !!user?.isGroupPatron && !user?.isOrganizationLeader;
     
     const isRestrictedGroupPatron = useMemo(() => {
         if (user?.role !== ROLES.PATRON || user?.pendingPatronType !== 'group') return false;
@@ -65,11 +63,11 @@ export function PatronSidebar({ isOpen, onClose }: SidebarProps) {
             if (item.label === 'Patron Links') return isAdminMember;
             // The admin member account works through its links, not its own members.
             if (isAdminMember && item.label === 'Patron Facilitators') return false;
-            if (item.label === 'Organization') return belongsToPatronGroup && !isSubPatron;
+            if (item.label === 'Organization') return belongsToPatronGroup;
             if (item.label === 'Patron Facilitators') return !isMember;
             return true;
         });
-    }, [belongsToPatronGroup, isSubPatron, isRestrictedGroupPatron, user?.patronId, isAdminMember]);
+    }, [belongsToPatronGroup, isRestrictedGroupPatron, user?.patronId, isAdminMember]);
 
 
     return (

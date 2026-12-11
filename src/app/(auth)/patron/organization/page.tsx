@@ -26,8 +26,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useGetPatronDashboardQuery } from '@/store/api/patronApi';
 import LoadingScreen from '@/components/LoadingScreen';
-import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useMemo, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { DataTable } from "@/components/ui/data-table";
 import { ColumnDef } from "@tanstack/react-table";
@@ -121,13 +120,8 @@ export default function PatronOrganizationPage() {
     const [isTopUpModalOpen, setIsTopUpModalOpen] = useState(false);
     const user = useAppSelector((state) => state.auth.user);
     const [isFundModalOpen, setIsFundModalOpen] = useState(true);
-    const router = useRouter();
-
-    // Only the organization leader sees the organization page (client rule 2026-12-11); sub-patrons go to their dashboard.
+    // Client rule 2026-12-11: only the organization leader sees the organization balance and transactions.
     const isSubPatron = !!user?.isGroupPatron && !user?.isOrganizationLeader;
-    useEffect(() => {
-        if (isSubPatron) router.replace('/patron/dashboard');
-    }, [isSubPatron, router]);
 
     const { data: dashboardData, isLoading, isFetching, isError, refetch } = useGetPatronDashboardQuery({ page: 1, txPage });
 
@@ -142,13 +136,13 @@ export default function PatronOrganizationPage() {
     const txTo = Math.min(txPage * 10, txTotal);
 
     const stats = useMemo(() => [
-        {
+        ...(isSubPatron ? [] : [{
             label: 'Organization Wallet',
             value: `${currency}${(meta?.walletBalance || 0).toLocaleString()}`,
             icon: Wallet,
             color: 'text-emerald-600',
             bg: 'bg-emerald-50'
-        },
+        }]),
         {
             label: 'Sub-Patrons (incl. you)',
             value: `${meta?.totalPatrons || 0} / ${meta?.maxPatrons || MAX_PATRONS}`,
@@ -163,7 +157,7 @@ export default function PatronOrganizationPage() {
             color: 'text-purple-600',
             bg: 'bg-purple-50'
         },
-    ], [meta]);
+    ], [meta, isSubPatron]);
 
 
     const isUnfunded = patronGroup && !patronGroup.isFunded;
@@ -177,7 +171,7 @@ export default function PatronOrganizationPage() {
     const patronSlotsLeft = Math.max(0, maxPatrons - (meta?.totalPatrons || 0));
     const isOrganizationFull = !!meta && patronSlotsLeft === 0;
 
-    if (isLoading || isSubPatron) return <LoadingScreen />;
+    if (isLoading) return <LoadingScreen />;
     if (isError) return <div>Error loading dashboard</div>;
 
     if (!patronGroup) {
@@ -377,7 +371,7 @@ export default function PatronOrganizationPage() {
                                         <motion.div layoutId="activeTab" className="absolute bottom-0 left-0 right-0 h-1 bg-orange-600 rounded-full" />
                                     )}
                                 </button>
-                                <button
+                                {!isSubPatron && <button
                                     onClick={() => setActiveTab('transactions')}
                                     className={cn(
                                         "text-xl font-black tracking-tighter transition-all relative pb-2",
@@ -388,7 +382,7 @@ export default function PatronOrganizationPage() {
                                     {activeTab === 'transactions' && (
                                         <motion.div layoutId="activeTab" className="absolute bottom-0 left-0 right-0 h-1 bg-indigo-600 rounded-full" />
                                     )}
-                                </button>
+                                </button>}
                             </div>
                         </div>
 

@@ -52,13 +52,13 @@ const itemVariants: Variants = {
 export default function PatronDashboardPage() {
     const user = useAppSelector((state) => state.auth.user);
     const currency = useCurrencySymbol();
+    console.log('data',user )
     const [page, setPage] = useState(1);
     const [isFundModalOpen, setIsFundModalOpen] = useState(true);
     
     const { data: dashboardData, isLoading, refetch } = useGetPatronDashboardQuery({ page });
     const patronData = dashboardData?.data;
-    // Client rule 2026-12-11: in an organization only the leader sees organization data (balance, transactions).
-    // Sub-patrons only see their own patron wallet and the credits into it (the API sends them nothing else).
+    // Client rule 2026-12-11: in an organization only the leader sees the organization balance and transactions.
     const isSubPatron = !!user?.isGroupPatron && !user?.isOrganizationLeader;
 
     const copyReferralLink = () => {
@@ -116,9 +116,9 @@ export default function PatronDashboardPage() {
 
         // PHP-created organizations have a NULL type, so only an explicit 'individual' is excluded.
         return patronData.patronGroup && patronData.patronGroup.type !== 'individual' && !isSubPatron
-            ? allStats
+            ? allStats 
             : allStats.filter(s => s.key !== 'organization');
-    }, [patronData, user, isSubPatron, currency]);
+    }, [patronData, user, isSubPatron]);
 
     const { data: plansResponse, isLoading: isLoadingPlans } = useGetPatronPlansQuery();
     const plans = plansResponse?.data || [];
@@ -176,16 +176,10 @@ export default function PatronDashboardPage() {
                             <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white/80">Patron Command Center</span>
                         </div>
                         <h1 className="text-3xl sm:text-4xl lg:text-6xl font-black tracking-tighter text-white leading-[1.1]">
-                            {isSubPatron ? (
-                                <>Welcome, <span className="text-transparent bg-clip-text bg-linear-to-r from-indigo-400 to-purple-400">{user?.name?.split(' ')[0] || 'Patron'}</span></>
-                            ) : (
-                                <>Managing <span className="text-transparent bg-clip-text bg-linear-to-r from-indigo-400 to-purple-400">{patronData?.patronGroup?.name || 'Organization'}</span></>
-                            )}
+                            Managing <span className="text-transparent bg-clip-text bg-linear-to-r from-indigo-400 to-purple-400">{patronData?.patronGroup?.name || 'Organization'}</span>
                         </h1>
                         <p className="max-w-lg mt-4 text-lg font-medium leading-relaxed text-white/50">
-                            {isSubPatron
-                                ? 'Track your patron wallet, your patron facilitators and the customers registered through you.'
-                                : <>Welcome back, {user?.name?.split(' ')[0] || 'Patron'}. Your organization&lsquo;s financial ecosystem is thriving. Monitor your patrons and manage distributions from here.</>}
+                            Welcome back, {user?.name?.split(' ')[0] || 'Patron'}. Your organization&lsquo;s financial ecosystem is thriving. Monitor your patrons and manage distributions from here.
                         </p>
                     </div>
 
@@ -202,7 +196,7 @@ export default function PatronDashboardPage() {
                                 </Button>
                             </div>
                             <p className="mt-4 text-[10px] font-bold text-white/30 uppercase tracking-widest leading-relaxed">
-                                {isSubPatron ? 'Share this code to recruit new patrons' : 'Share this code to recruit new patrons into your organization'}
+                                Share this code to recruit new patrons into your organization
                             </p>
                         </div>
                     </Card>
@@ -243,11 +237,11 @@ export default function PatronDashboardPage() {
             {/* Main Content Grid */}
             <div className="grid gap-10">
                 {/* Transactions Section */}
-                {patronData?.patronGroup && patronData.patronGroup.type !== 'individual' && (
+                {patronData?.patronGroup && patronData.patronGroup.type !== 'individual' && !isSubPatron && (
                     <motion.div variants={itemVariants} className="space-y-6">
                         <div className="px-2">
                             <h2 className="text-3xl font-black tracking-tighter text-zinc-900">Activity Log</h2>
-                            <p className="mt-1 text-sm font-medium text-zinc-400">{isSubPatron ? 'Credits into your patron wallet' : 'Recent organization transactions'}</p>
+                            <p className="mt-1 text-sm font-medium text-zinc-400">Recent organization transactions</p>
                         </div>
                         
                         <Card className="border-none bg-white rounded-[2rem] shadow-sm border border-zinc-100 h-full overflow-hidden flex flex-col">
@@ -261,28 +255,25 @@ export default function PatronDashboardPage() {
                                     </div>
                                 ) : (
                                     <div className="divide-y divide-zinc-50">
-                                        {(patronData?.transactions || []).slice(0, 6).map((tx) => {
-                                            // a sub-patron only gets the leader's credits into their wallet: money in, for them
-                                            const isMoneyIn = isSubPatron || tx.type === 'credit';
-                                            return (
+                                        {(patronData?.transactions || []).slice(0, 6).map((tx) => (
                                             <div key={tx.id} className="p-6 transition-colors cursor-pointer hover:bg-zinc-50/50 group">
                                                 <div className="flex items-center gap-4">
                                                     <div className={cn(
                                                         "h-12 w-12 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110",
-                                                        isMoneyIn ? "bg-emerald-50 text-emerald-600" : "bg-rose-50 text-rose-600"
+                                                        tx.type === 'credit' ? "bg-emerald-50 text-emerald-600" : "bg-rose-50 text-rose-600"
                                                     )}>
                                                         <Clock size={20} />
                                                     </div>
                                                     <div className="flex-1 min-w-0">
                                                         <div className="flex items-center justify-between gap-2">
                                                             <h4 className="text-xs font-black tracking-widest uppercase truncate text-zinc-900">
-                                                                {isSubPatron ? 'Patron Wallet Credit' : tx.type === 'credit' ? 'Organization Funding' : 'Sub-Patron Distribution'}
+                                                                {tx.type === 'credit' ? 'Organization Funding' : 'Sub-Patron Distribution'}
                                                             </h4>
                                                             <span className={cn(
                                                                 "font-black text-sm tracking-tighter",
-                                                                isMoneyIn ? "text-emerald-600" : "text-rose-600"
+                                                                tx.type === 'credit' ? "text-emerald-600" : "text-rose-600"
                                                             )}>
-                                                                {isMoneyIn ? '+' : '-'}{currency}{tx.amount.toLocaleString()}
+                                                                {tx.type === 'credit' ? '+' : '-'}{currency}{tx.amount.toLocaleString()}
                                                             </span>
                                                         </div>
                                                         <p className="text-[10px] text-zinc-400 mt-1 font-bold line-clamp-1">{tx.description}</p>
@@ -298,8 +289,7 @@ export default function PatronDashboardPage() {
                                                     </div>
                                                 </div>
                                             </div>
-                                            );
-                                        })}
+                                        ))}
                                     </div>
                                 )}
                             </CardContent>
