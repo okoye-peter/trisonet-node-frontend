@@ -26,7 +26,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useGetPatronDashboardQuery } from '@/store/api/patronApi';
 import LoadingScreen from '@/components/LoadingScreen';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { DataTable } from "@/components/ui/data-table";
 import { ColumnDef } from "@tanstack/react-table";
@@ -120,6 +121,13 @@ export default function PatronOrganizationPage() {
     const [isTopUpModalOpen, setIsTopUpModalOpen] = useState(false);
     const user = useAppSelector((state) => state.auth.user);
     const [isFundModalOpen, setIsFundModalOpen] = useState(true);
+    const router = useRouter();
+
+    // Only the organization leader sees the organization page (client rule 2026-12-11); sub-patrons go to their dashboard.
+    const isSubPatron = !!user?.isGroupPatron && !user?.isOrganizationLeader;
+    useEffect(() => {
+        if (isSubPatron) router.replace('/patron/dashboard');
+    }, [isSubPatron, router]);
 
     const { data: dashboardData, isLoading, isFetching, isError, refetch } = useGetPatronDashboardQuery({ page: 1, txPage });
 
@@ -169,7 +177,7 @@ export default function PatronOrganizationPage() {
     const patronSlotsLeft = Math.max(0, maxPatrons - (meta?.totalPatrons || 0));
     const isOrganizationFull = !!meta && patronSlotsLeft === 0;
 
-    if (isLoading) return <LoadingScreen />;
+    if (isLoading || isSubPatron) return <LoadingScreen />;
     if (isError) return <div>Error loading dashboard</div>;
 
     if (!patronGroup) {
