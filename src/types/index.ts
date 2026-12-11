@@ -946,4 +946,19 @@ export interface StateMigrationProgress {
     leaderName?: string | null;
     isLeader?: boolean;
     leaderCommission?: number | null;
+    // level-2 partners only (null otherwise): what they still need to earn daily
+    dailyEarning?: DailyEarningProgress | null;
+}
+
+export interface DailyEarningProgress {
+    // activated adults they brought since the referral system start; the one that migrated them counts
+    referralTarget: number;
+    referralCount: number;
+    referralsLeft: number;
+    hasReferralTarget: boolean;
+    hasState: boolean;
+    // their state hit last week's target (daily earning is paid all of this week)
+    stateTargetMet: boolean;
+    verified: boolean;
+    eligible: boolean;
 }

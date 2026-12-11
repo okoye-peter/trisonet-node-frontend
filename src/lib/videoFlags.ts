@@ -11,6 +11,8 @@ export const videoFlags = {
     nextOfKinSeen: false,
     // Pending cooperative guarantor requests popup on the dashboard - shown once per login.
     guarantorRequestsSeen: false,
+    // "Bring 10 to earn daily" popup for level-2 partners - shown once per login.
+    dailyEarningSeen: false,
 };
 
 export function resetVideoFlags() {
@@ -19,4 +21,5 @@ export function resetVideoFlags() {
     videoFlags.stateModalSeen = false;
     videoFlags.nextOfKinSeen = false;
     videoFlags.guarantorRequestsSeen = false;
+    videoFlags.dailyEarningSeen = false;
 }

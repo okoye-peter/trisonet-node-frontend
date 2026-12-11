@@ -48,6 +48,7 @@ import PIMCardModal from '@/components/dashboard/PIMCardModal';
 // import Level1ProgressCard from '@/components/dashboard/Level1ProgressCard';
 // import WeeklyMigrationCard from '@/components/dashboard/WeeklyMigrationCard';
 import StateMigrationCard from '@/components/dashboard/StateMigrationCard';
+import DailyEarningCard from '@/components/dashboard/DailyEarningCard';
 import ActiveAuctionBanner from '@/components/dashboard/ActiveAuctionBanner';
 import DistributionCodeCard from '@/components/dashboard/DistributionCodeCard';
 import { useGetStoreInviteCodeQuery, useGetStoreInviteCommissionSummaryQuery } from '@/store/api/storeGuestApi';
@@ -56,6 +57,7 @@ import SchoolFeesMarquee from '@/components/dashboard/SchoolFeesMarquee';
 import BuyPimModal from '@/components/dashboard/modals/BuyPimModal';
 // import MigrationQueueModal from '@/components/dashboard/modals/MigrationQueueModal';
 import StateMigrationModal from '@/components/dashboard/modals/StateMigrationModal';
+import DailyEarningModal from '@/components/dashboard/modals/DailyEarningModal';
 import SelectStateModal from '@/components/dashboard/modals/SelectStateModal';
 import NextOfKinModal from '@/components/dashboard/modals/NextOfKinModal';
 import GuarantorRequestModal from '@/components/dashboard/modals/GuarantorRequestModal';
@@ -215,6 +217,7 @@ export default function DashboardPage() {
     const [isSelectStateOpen, setIsSelectStateOpen] = useState(false);
     const [isNextOfKinOpen, setIsNextOfKinOpen] = useState(false);
     const [isGuarantorRequestOpen, setIsGuarantorRequestOpen] = useState(false);
+    const [isDailyEarningOpen, setIsDailyEarningOpen] = useState(false);
     const [walletHistoryPage, setWalletHistoryPage] = useState(1);
 
     const { refetch: refetchUser } = useGetUserQuery();
@@ -303,6 +306,18 @@ export default function DashboardPage() {
         videoFlags.guarantorRequestsSeen = true;
         setIsGuarantorRequestOpen(true);
     }, [guarantorRequests.length, isNextOfKinOpen, isSelectStateOpen]);
+
+    // Once per login (and per page load), migrated partners who can't earn daily yet because they haven't
+    // brought 10 people are told how many more they need. Waits for the welcome video, verification
+    // (DashboardLayout's KYC popup) and the other dashboard popups so they don't stack. Reset on logout.
+    const dailyEarning = stateMigration?.dailyEarning;
+    const otherPopupOpen = showWelcome || isNextOfKinOpen || isSelectStateOpen || isGuarantorRequestOpen;
+    useEffect(() => {
+        if (!dailyEarning || dailyEarning.hasReferralTarget || !dailyEarning.verified) return;
+        if (videoFlags.dailyEarningSeen || otherPopupOpen) return;
+        videoFlags.dailyEarningSeen = true;
+        setIsDailyEarningOpen(true);
+    }, [dailyEarning, otherPopupOpen]);
 
     const { data: wardStatsResponse } = useQuery<{ data: WardStats }>({
         queryKey: ['wardStats'],
@@ -449,6 +464,13 @@ export default function DashboardPage() {
                 {stateMigration?.state && (
                     <div className="sm:col-span-2 lg:col-span-2">
                         <StateMigrationCard progress={stateMigration} />
+                    </div>
+                )}
+
+                {/* Migrated partners: progress toward the daily earning (10 activated people) */}
+                {stateMigration?.dailyEarning && (
+                    <div className="sm:col-span-2 lg:col-span-2">
+                        <DailyEarningCard progress={stateMigration.dailyEarning} onOpen={() => setIsDailyEarningOpen(true)} />
                     </div>
                 )}
 
@@ -949,6 +971,12 @@ export default function DashboardPage() {
                 isOpen={isMigrationModalOpen}
                 onClose={() => setIsMigrationModalOpen(false)}
                 progress={stateMigration}
+            />
+            <DailyEarningModal
+                isOpen={isDailyEarningOpen}
+                onClose={() => setIsDailyEarningOpen(false)}
+                progress={stateMigration?.dailyEarning}
+                stateName={stateMigration?.state?.name}
             />
             <NextOfKinModal
                 isOpen={isNextOfKinOpen}
