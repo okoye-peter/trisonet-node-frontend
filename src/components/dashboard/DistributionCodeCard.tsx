@@ -61,8 +61,8 @@ export default function DistributionCodeCard({
     onShowQR,
     icon: Icon = Share2,
     eyebrow = 'Distribution Code',
-    title = 'Share & Earn',
-    description = 'Share this code to build your partner network and progress to Level 1.',
+    title = 'Register New Partners',
+    description = 'New partners enter this code when they register, so they join your network under you.',
     referralUrl: referralUrlOverride,
     accent = 'indigo',
 }: DistributionCodeCardProps) {

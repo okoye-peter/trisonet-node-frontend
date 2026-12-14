@@ -61,10 +61,22 @@ export default function PatronDashboardPage() {
     // Client rule 2026-12-11: in an organization only the leader sees the organization balance and transactions.
     const isSubPatron = !!user?.isGroupPatron && !user?.isOrganizationLeader;
 
+    // A patron's code only registers new customers (partners), who are activated at once; patrons are never
+    // recruited through it (sub-patrons and facilitators are added from the dashboard). Who pays, per
+    // handleAdultSponsorship: a patron facilitator (patronId set) -> the patron who added them, and the
+    // facilitator earns a commission; anyone else (individual patron, organization leader, sub-patron) ->
+    // their own patron wallet, no commission. The signup fails if the paying wallet can't cover the fee.
+    const isFacilitator = !!user?.patronId;
+    const distributionCodeHint = isFacilitator
+        ? "New partners register with this code and are activated right away. The patron who added you pays their activation fee, and you earn a commission on each one."
+        : isSubPatron
+            ? "New partners register with this code and are activated right away. Each activation fee comes out of your patron wallet, which your organization leader funds."
+            : "New partners register with this code and are activated right away as your beneficiaries. Each activation fee comes out of your patron wallet, so keep it funded.";
+
     const copyReferralLink = () => {
         const link = `${window.location.origin}/register?ref=${user?.username}`;
         navigator.clipboard.writeText(link);
-        toast.success('Referral link copied to clipboard!');
+        toast.success('Registration link copied to clipboard!');
     };
 
     const stats = useMemo(() => {
@@ -195,8 +207,8 @@ export default function PatronDashboardPage() {
                                     <Copy size={20} />
                                 </Button>
                             </div>
-                            <p className="mt-4 text-[10px] font-bold text-white/30 uppercase tracking-widest leading-relaxed">
-                                Share this code to recruit new patrons into your organization
+                            <p className="mt-4 text-xs font-medium leading-relaxed text-white/60">
+                                {distributionCodeHint}
                             </p>
                         </div>
                     </Card>
