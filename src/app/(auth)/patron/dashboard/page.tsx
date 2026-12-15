@@ -82,7 +82,8 @@ export default function PatronDashboardPage() {
     const stats = useMemo(() => {
         if (!patronData) return [];
         
-        const beneficiariesCount = (patronData.members || []).reduce((acc, m) => acc + m._count.patronees, 0);
+        // Counted by the backend exactly like the Beneficiaries page (own + patron facilitators' beneficiaries).
+        const beneficiariesCount = patronData.meta?.beneficiaries?.total || 0;
         const patronBalance = patronData.patronGroup?.balance || 0;
         const patronageWalletBalance = user?.wallets?.find(w => w.type === 'patronage')?.amount || 0;
 

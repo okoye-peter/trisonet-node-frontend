@@ -483,6 +483,10 @@ export interface PatronDashboardResponse {
             page: number;
             totalPages: number;
         };
+        /** this patron's beneficiaries, counted like the Beneficiaries page */
+        beneficiaries?: {
+            total: number;
+        };
         transactions: {
             total: number;
             page: number;
